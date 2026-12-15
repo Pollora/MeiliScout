@@ -10,7 +10,12 @@
   <img src="https://img.shields.io/badge/license-MIT-21004b" alt="MIT license">
 </p>
 
-# MeiliScout
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo/meiliscout-logo-fond-fonce.svg">
+    <img src="docs/images/logo/meiliscout-logo.svg" alt="MeiliScout" height="56">
+  </picture>
+</h1>
 
 [Meilisearch](https://www.meilisearch.com/) for WordPress: your posts and terms indexed as they change, `WP_Query` and `get_terms()` answered by Meilisearch **when it can answer them exactly as MySQL would**, and filterable listings on the front end, built in the block editor or in code.
 
