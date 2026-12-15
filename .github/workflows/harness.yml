@@ -15,5 +15,7 @@ permissions: {}
 jobs:
   harness:
     uses: Pollora/harness/.github/workflows/php-package.yml@v0.1.55
+    with:
+      quality-timeout-minutes: 60
     permissions:
       contents: read
