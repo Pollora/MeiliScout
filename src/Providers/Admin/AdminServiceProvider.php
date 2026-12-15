@@ -41,6 +41,11 @@ class AdminServiceProvider extends ServiceProvider
 {
     public const PAGE = 'meiliscout';
 
+    /**
+     * The brand mark as the admin menu icon: WordPress recolours an SVG data URI to the admin colour scheme.
+     */
+    private const string MENU_ICON = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE0IC01MTAgNTQ2IDU0NiI+PHBhdGggZD0iTTUzNy44IC0yNTkuMiBMNTUyLjUgNS42IFE1NTMuOCAyOS42IDUyOS45IDI4LjMgTDI2NSAxMy42IEEyNTguOCAyNTguOCAwIDEgMSA1MzcuOCAtMjU5LjIgWiBNMjc5IC0xNDVRMzIxIC0xNDUgMzQ4IC0xNzIuNVEzNzUgLTIwMCAzNzUgLTI0NVEzNzUgLTI5MCAzNDggLTMxNy41UTMyMSAtMzQ1IDI3OSAtMzQ1UTIzOCAtMzQ1IDIxMSAtMzE3LjVRMTg0IC0yOTAgMTg0IC0yNDVRMTg0IC0yMDEgMjExIC0xNzNRMjM4IC0xNDUgMjc5IC0xNDVaIiBmaWxsPSIjYTdhYWFkIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48L3N2Zz4=';
+
     private const string HANDLE = 'meiliscout-admin';
 
     /**
@@ -82,7 +87,7 @@ class AdminServiceProvider extends ServiceProvider
             'manage_options',
             self::PAGE,
             [$this, 'render'],
-            'dashicons-search',
+            self::MENU_ICON,
             100
         );
     }
