@@ -21,10 +21,12 @@ if (! function_exists('meiliscout_register_geo')) {
      * from the index settings, and each change of them has Meilisearch index the whole index again.
      *
      * The posts index gets `_geo` at the next full indexation. The places stay private: browsers, with their
-     * search key, read them only when `$public` is true.
+     * search key, read them only when `$public` is true. That choice is the whole index's: once one type is public,
+     * browsers read the places of every type. A private place is not returned, but browsers can still filter and
+     * sort on it (`_geoRadius`, `_geoPoint`), so private does not mean confidential.
      *
      * @param  string|array{lat: string, lng: string}  $source  A meta key holding both coordinates, or the keys of each
-     * @param  bool  $public  Whether browsers may read the places (a store locator: yes; members, classified ads: no)
+     * @param  bool  $public  Whether browsers may read the places, of every type once one is (a store locator: yes; members, classified ads: no)
      *
      * @throws InvalidGeoSource When the type or the keys are missing
      */

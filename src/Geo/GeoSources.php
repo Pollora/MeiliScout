@@ -65,7 +65,7 @@ final class GeoSources
     }
 
     /**
-     * Whether browsers may read the places of some post type.
+     * Whether browsers may read the places: one public type opens those of every type of the posts index.
      */
     public static function anyPublic(): bool
     {
