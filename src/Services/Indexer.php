@@ -108,6 +108,10 @@ class Indexer
 
         IndexNames::activate($bases);
 
+        if (in_array('posts', $bases, true)) {
+            $this->recordIndexedGeo();
+        }
+
         /**
          * Fires once searches moved to the indexes a full indexation built.
          *
@@ -899,11 +903,25 @@ class Indexer
             'term_meta_keys' => Settings::get(TaxonomyIndexable::META_KEYS_SETTING, []),
             'searchable' => SearchableAttributes::configured(),
             'statuses' => PostIndexable::indexableStatuses(),
-            'geo' => GeoSources::signature(),
+            // Written once the documents are: until then, the places of the last finished run
+            'geo' => GeoSources::indexed(),
             'last_indexed' => current_time('mysql'),
         ];
 
         update_option('meiliscout/last_indexing_structure', $structure);
+    }
+
+    /**
+     * Records the places every post document now has, which lets geo queries read them (GeoSources::indexedFor()).
+     */
+    private function recordIndexedGeo(): void
+    {
+        $structure = get_option('meiliscout/last_indexing_structure', []);
+
+        update_option('meiliscout/last_indexing_structure', [
+            ...(is_array($structure) ? $structure : []),
+            'geo' => GeoSources::signature(),
+        ]);
     }
 
     /**

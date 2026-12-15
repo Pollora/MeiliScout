@@ -14,7 +14,7 @@ final readonly class GeoSource
      * @param  string  $key  The meta key holding both, when there is one
      * @param  string  $latKey  The meta key of the latitude, else
      * @param  string  $lngKey  The meta key of the longitude, else
-     * @param  bool  $public  Whether browsers may read the place of the posts (`_geo`, with the browser's search key)
+     * @param  bool  $public  Whether browsers may read the place of the posts (`_geo`, with the browser's search key); one public type makes every type's places readable
      */
     private function __construct(
         public string $postType,

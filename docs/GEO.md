@@ -24,6 +24,10 @@ meiliscout_register_geo('store', 'location', public: true);
 
 A private place still gives each post its distance: it is measured from the post's own meta when the index does not return the place.
 
+**`public` is decided for the whole posts index, not per type.** Meilisearch returns the same fields for every document of an index. As soon as one type declares `public: true`, browsers read `_geo` for the posts of every type with a place, the private ones included. Keep a type whose places must stay hidden on a site where no type is public.
+
+**Private is not confidential.** A private place is not returned, but the engine still lets a browser filter and sort on it with its search key (`_geoRadius`, `_geoBoundingBox`, `_geoPoint`): repeated searches can narrow a place down. Do not index places that must stay secret.
+
 | Stored as | Example |
 |---|---|
 | ACF's *Google Map* field (and Secure Custom Fields) | `['address' => '…', 'lat' => '43.29', 'lng' => '5.57', 'zoom' => 14]` |
@@ -66,7 +70,7 @@ new WP_Query([
 
 - **Only posts with a place** come back, from every post type the query asks for.
 - **`'orderby' => 'distance'`** puts the nearest first, whatever `order` says (WordPress's default is `DESC`); `['distance' => 'DESC']` the farthest. Without `lat` and `lng` the query returns no post (`invalid_arg:meiliscout_geo`). It combines with other orders: `'distance title'`, `['distance' => 'ASC', 'date' => 'DESC']`.
-- **Each post has its distance** from the point, in metres: `$post->distance`, and by post id in `$query->meiliscout['distances']` (for `'fields' => 'ids'` too). The post is a copy: WordPress's cached post never keeps the distance of a query. `_geo` is among the fields the index returns for the types whose places are `public`; for the others, the distance is measured from the post's meta.
+- **Each post has its distance** from the point, in metres: `$post->distance`, and by post id in `$query->meiliscout['distances']` (for `'fields' => 'ids'` too). The post is a copy: WordPress's cached post never keeps the distance of a query. `_geo` is among the fields the index returns as soon as one type's places are `public`, for every type then (see above); when none is, the distance is measured from the post's meta.
 - **A geo query asks for Meilisearch** on its own: no `use_meilisearch` needed.
 - **An argument that is not an area** (a radius without a point, bounds with the south above the north, a latitude beyond 90, an order by distance without a point) returns **no post**, with `$query->meiliscout['geo_unserved'] = 'invalid_arg:meiliscout_geo'`: MySQL would ignore it and return every post.
 

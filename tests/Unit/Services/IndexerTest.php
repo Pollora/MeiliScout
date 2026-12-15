@@ -47,6 +47,26 @@ final class BatchRecordingPostIndexer extends PostSingleIndexer
     }
 }
 
+/** Notes whether geo queries were allowed while it wrote the documents, and can fail instead of writing them. */
+final class GeoWatchingPostIndexer extends PostSingleIndexer
+{
+    /** @var list<bool> */
+    public array $geoAllowed = [];
+
+    public function __construct(private readonly ?\Exception $failure = null) {}
+
+    public function indexPosts(array $posts, ?Indexable $indexable): array
+    {
+        $this->geoAllowed[] = GeoSources::indexedFor(['agency']);
+
+        if ($this->failure !== null) {
+            throw $this->failure;
+        }
+
+        return ['indexed' => count($posts), 'skipped' => 0, 'errors' => 0];
+    }
+}
+
 final class BatchRecordingTermIndexer extends TaxonomySingleIndexer
 {
     /** @var list<int> */
@@ -202,6 +222,59 @@ test('a finished run records the places it indexed, which is what lets geo queri
 
     expect(get_option('meiliscout/last_indexing_structure')['geo'])->toBe(['agency:location'])
         ->and(GeoSources::indexedFor(['agency']))->toBeTrue();
+
+    GeoSources::reset();
+});
+
+test('the places are recorded only once the documents are written, not when the run starts', function () {
+    GeoSources::declare('agency', 'location');
+    $posts = new GeoWatchingPostIndexer;
+    $client = fakeEngine($this, $calls);
+
+    bulkIndexer($client, runLogger($this), [new PlainPosts([1])], $posts)->index();
+
+    expect($posts->geoAllowed)->toBe([false])
+        ->and(GeoSources::indexedFor(['agency']))->toBeTrue();
+
+    GeoSources::reset();
+});
+
+test('a run failing halfway keeps the places of the last finished run', function () {
+    GeoSources::declare('agency', 'coordinates');
+    update_option('meiliscout/last_indexing_structure', ['geo' => ['agency:location']]);
+    $client = fakeEngine($this, $calls);
+
+    $run = fn () => bulkIndexer($client, runLogger($this), [new PlainPosts([1])], new GeoWatchingPostIndexer(new \RuntimeException('timeout')))->index();
+
+    expect($run)->toThrow(\RuntimeException::class)
+        ->and(GeoSources::indexed())->toBe(['agency:location'])
+        ->and(GeoSources::indexedFor(['agency']))->toBeFalse();
+
+    GeoSources::reset();
+});
+
+test('a run leaving the posts out records no places', function () {
+    GeoSources::declare('agency', 'location');
+    $client = fakeEngine($this, $calls);
+
+    bulkIndexer($client, runLogger($this), [new PlainTerms])->index();
+
+    expect(GeoSources::indexed())->toBe([]);
+
+    GeoSources::reset();
+});
+
+test('a chunked run records the places once every chunk is in, when it activates the indexes', function () {
+    GeoSources::declare('agency', 'location');
+    $client = fakeEngine($this, $calls);
+    $indexer = bulkIndexer($client, runLogger($this), [new PlainPosts([1])]);
+
+    $indexer->indexChunk(0, 3);
+    $afterFirstChunk = GeoSources::indexed();
+    $indexer->activate();
+
+    expect($afterFirstChunk)->toBe([])
+        ->and(GeoSources::indexed())->toBe(['agency:location']);
 
     GeoSources::reset();
 });
