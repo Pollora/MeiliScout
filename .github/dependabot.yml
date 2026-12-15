@@ -5,6 +5,9 @@ updates:
   # supply-chain risk, not just an out-of-date pin.
   - package-ecosystem: github-actions
     directory: /
+    # Gitflow: updates land on develop and reach main with the next release.
+    # Dependabot reads this file from main, so it applies from that release on.
+    target-branch: develop
     schedule:
       interval: weekly
       day: monday
