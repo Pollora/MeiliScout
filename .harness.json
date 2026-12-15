@@ -8,6 +8,8 @@
         "type_coverage": 98.3
     },
     "mutation": {
-        "scope": "changed-relative"
+        "scope": "changed-relative",
+        "max_files": 15,
+        "max_minutes": 80
     }
 }

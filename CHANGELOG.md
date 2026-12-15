@@ -8,6 +8,7 @@
 
 ### Development
 
+- The relative mutation gate may measure up to 15 changed files in at most 80 minutes (it was 3 files), so a pull request that adds a feature is measured instead of stopped at the cap.
 - The build tools pull patched versions of css-what, KaTeX, js-yaml, minimatch and smol-toml (npm advisories in the development dependencies; the plugin does not ship them).
 - `ListingBenchTest` starts its test server with `['null']` descriptors instead of `['file', '/dev/null', 'w']`. With the file descriptors, `proc_open()` failed with "posix_spawn() failed: Bad file descriptor" when Pest mutated the code (the mutation gate), so five tests of this file failed on every mutant. The assertions are unchanged.
 - The JavaScript unit tests run again: `npm run test:js` uses Vitest 5, as `@wordpress/scripts` 37 expects, in jsdom like before.
