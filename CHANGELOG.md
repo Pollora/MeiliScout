@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Documentation
+
+- The README and the docs lead with the benefit (instant, relevant search, powered by Meilisearch) and present the exact-or-MySQL behaviour as the safety net that keeps your theme working. "Faithfully" becomes "exactly", and the search weights are described by what they do: you decide what ranks first.
+
 ### Interface
 
 - The new MeiliScout logo: in the header of the admin app, in the setup assistant, as the admin menu icon, and on the README banner and title. The drop points up and to the right, away from the "a" it replaces, with a little more room around it. The logo files are in `docs/images/logo/`.
