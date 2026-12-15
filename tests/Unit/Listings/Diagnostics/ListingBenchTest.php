@@ -50,10 +50,7 @@ PHP);
     $socket = stream_socket_server('tcp://127.0.0.1:0');
     $address = stream_socket_get_name($socket, false);
     fclose($socket);
-    // Pipes, not ['file', '/dev/null']: when Pest runs a mutant it puts a stream wrapper on `file`, and proc_open cannot hand
-    // such a stream to a child process (it returns false), so the server never started
-    $process = proc_open([PHP_BINARY, '-S', $address, $dir.'/router.php'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-    array_map(fn ($pipe) => stream_set_blocking($pipe, false), $pipes);
+    $process = proc_open([PHP_BINARY, '-S', $address, $dir.'/router.php'], [1 => ['null'], 2 => ['null']], $pipes);
 
     // Refused connections warn until the server listens
     set_error_handler(fn (): bool => true);
@@ -72,9 +69,8 @@ PHP);
     return [
         'url' => 'http://'.$address,
         'requests' => fn (): array => array_map(fn (string $line): array => json_decode($line, true), is_file($dir.'/requests.log') ? file($dir.'/requests.log') : []),
-        'stop' => function () use ($process, $pipes, $dir): void {
+        'stop' => function () use ($process, $dir): void {
             proc_terminate($process);
-            array_map(fn ($pipe) => fclose($pipe), $pipes);
             proc_close($process);
             array_map(unlink(...), glob($dir.'/*'));
             rmdir($dir);
