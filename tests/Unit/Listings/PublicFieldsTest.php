@@ -44,8 +44,12 @@ test('a listing that cannot be served makes nothing public', function () {
     expect(PublicFields::allowlist())->toBe(PublicFields::FIELDS);
 });
 
-test('the place of the posts is public once a post type has one: their distances come with it', function () {
+test('the place of the posts stays private unless the declaration makes it public', function () {
     GeoSources::declare('page', 'location');
+
+    expect(PublicFields::allowlist())->toBe(PublicFields::FIELDS);
+
+    GeoSources::declare('shop', 'location', public: true);
 
     expect(PublicFields::allowlist())->toBe([...PublicFields::FIELDS, GeoSources::FIELD]);
 

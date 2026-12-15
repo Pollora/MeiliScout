@@ -29,6 +29,11 @@ final readonly class GeoArea
      */
     public const string NEAREST_FIRST = 'ASC';
 
+    /**
+     * Half the Earth's circumference, in metres: no point is farther from another.
+     */
+    public const float MAX_RADIUS = 20037509.0;
+
     private const string INVALID = 'invalid_arg:'.self::QUERY_VAR;
 
     private const array WHOLE_EARTH = [
@@ -172,7 +177,7 @@ final readonly class GeoArea
     /**
      * @param  array<mixed>  $value
      *
-     * @throws UnsupportedQuery When the radius is not a positive number
+     * @throws UnsupportedQuery When the radius is not a finite number of metres, above 0 and at most MAX_RADIUS
      */
     private static function radius(array $value): ?float
     {
@@ -182,7 +187,7 @@ final readonly class GeoArea
             return null;
         }
 
-        if (! is_numeric($radius) || (float) $radius <= 0) {
+        if (! is_numeric($radius) || ! is_finite((float) $radius) || (float) $radius <= 0 || (float) $radius > self::MAX_RADIUS) {
             throw new UnsupportedQuery(self::INVALID);
         }
 

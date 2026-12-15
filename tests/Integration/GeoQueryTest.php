@@ -76,6 +76,9 @@ function geoItestTitles(WP_Query $query): array
 
 beforeEach(function () {
     GeoSources::declare('page', GEO_ITEST_KEY);
+    // Only a full indexation records the places; these tests index page by page
+    $this->structure = get_option('meiliscout/last_indexing_structure', false);
+    update_option('meiliscout/last_indexing_structure', [...(is_array($this->structure) ? $this->structure : []), 'geo' => GeoSources::signature()]);
     $this->pages = geoItestPages([
         'Geo Aubagne' => [43.2927, 5.5701],
         'Geo Marseille' => [43.2965, 5.3698],
@@ -94,6 +97,7 @@ afterEach(function () {
 
     geoItestWait();
     GeoSources::reset();
+    $this->structure === false ? delete_option('meiliscout/last_indexing_structure') : update_option('meiliscout/last_indexing_structure', $this->structure);
 });
 
 test('a radius keeps the published posts placed within it', function () {

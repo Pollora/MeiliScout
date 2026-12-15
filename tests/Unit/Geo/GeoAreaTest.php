@@ -42,6 +42,8 @@ test('an area that is not one is refused rather than ignored', function (mixed $
     'out of range' => [['lat' => 91, 'lng' => 5.4]],
     'a radius without a point' => [['radius' => 1000]],
     'a negative radius' => [['lat' => 43.3, 'lng' => 5.4, 'radius' => -5]],
+    'a radius that overflows to infinity' => [['lat' => 43.3, 'lng' => 5.4, 'radius' => '1e400']],
+    'a radius beyond half the Earth' => [['lat' => 43.3, 'lng' => 5.4, 'radius' => GeoArea::MAX_RADIUS + 1]],
     'bounds with south above north' => [['bounds' => ['north' => 41, 'east' => 6, 'south' => 44, 'west' => 5]]],
     'incomplete bounds' => [['bounds' => ['north' => 44, 'east' => 6]]],
     'nothing to look for' => [['zoom' => 12]],
@@ -72,3 +74,7 @@ test('a query orders by distance when its orderby names it', function (mixed $or
     'in an array' => [['distance' => 'DESC', 'title' => 'ASC'], true],
     'not' => ['title', false],
 ]);
+
+test('a radius up to half the Earth\'s circumference is kept', function () {
+    expect(geoArea(['lat' => 43.3, 'lng' => 5.4, 'radius' => GeoArea::MAX_RADIUS])->filter())->toBe('_geoRadius(43.3, 5.4, 20037509)');
+});

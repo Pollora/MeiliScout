@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Pollora\MeiliScout\Geo\GeoSource;
+use Pollora\MeiliScout\Geo\InvalidGeoSource;
 
 test('a place is read from one meta key holding both coordinates', function (mixed $value, ?array $expected) {
     expect(GeoSource::of('agency', 'location')->point(['location' => $value])?->toArray())->toBe($expected);
@@ -22,7 +23,7 @@ test('a place is read from two meta keys', function () {
 });
 
 test('a source names a post type and its keys', function (string $postType, mixed $source) {
-    expect(fn () => GeoSource::of($postType, $source))->toThrow(InvalidArgumentException::class);
+    expect(fn () => GeoSource::of($postType, $source))->toThrow(InvalidGeoSource::class);
 })->with([
     'no post type' => ['', 'location'],
     'no key' => ['agency', ''],

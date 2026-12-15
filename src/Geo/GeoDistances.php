@@ -35,6 +35,11 @@ final class GeoDistances
             $place = $hit[GeoSources::FIELD] ?? null;
             $point = is_array($place) ? GeoPoint::of($place['lat'] ?? null, $place['lng'] ?? null) : null;
 
+            // The index does not return places the site keeps private: read from the post's own meta
+            if (! $point instanceof GeoPoint && isset($hit['ID']) && ! is_numeric($hit[self::SORT_DISTANCE] ?? null)) {
+                $point = self::placeOf((int) $hit['ID']);
+            }
+
             $distance = match (true) {
                 is_numeric($hit[self::SORT_DISTANCE] ?? null) => (float) $hit[self::SORT_DISTANCE],
                 $point instanceof GeoPoint => $area->origin->distanceTo($point),
@@ -70,10 +75,17 @@ final class GeoDistances
 
             $post = clone $post;
             // WP_Post allows dynamic properties, as WordPress's own `filter` and plugins' fields
-            // @phpstan-ignore property.notFound
+            // @phpstan-ignore property.notFound (WP_Post allows dynamic properties)
             $post->distance = $distances[$post->ID];
 
             return $post;
         }, $posts);
+    }
+
+    private static function placeOf(int $postId): ?GeoPoint
+    {
+        $type = get_post_type($postId);
+
+        return is_string($type) ? GeoSources::forPostType($type)?->pointOf($postId) : null;
     }
 }

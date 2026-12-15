@@ -14,34 +14,36 @@ final readonly class GeoSource
      * @param  string  $key  The meta key holding both, when there is one
      * @param  string  $latKey  The meta key of the latitude, else
      * @param  string  $lngKey  The meta key of the longitude, else
+     * @param  bool  $public  Whether browsers may read the place of the posts (`_geo`, with the browser's search key)
      */
     private function __construct(
         public string $postType,
         public string $key = '',
         public string $latKey = '',
         public string $lngKey = '',
+        public bool $public = false,
     ) {}
 
     /**
      * @param  string|array{lat?: mixed, lng?: mixed}  $source  A meta key, or the keys of the latitude and the longitude
      *
-     * @throws \InvalidArgumentException When the source names no key
+     * @throws InvalidGeoSource When the source names no key
      */
-    public static function of(string $postType, string|array $source): self
+    public static function of(string $postType, string|array $source, bool $public = false): self
     {
         if ($postType === '') {
-            throw new \InvalidArgumentException('A place needs a post type.');
+            throw new InvalidGeoSource('A place needs a post type.');
         }
 
         if (is_string($source) && $source !== '') {
-            return new self($postType, key: $source);
+            return new self($postType, key: $source, public: $public);
         }
 
         if (is_array($source) && is_string($source['lat'] ?? null) && $source['lat'] !== '' && is_string($source['lng'] ?? null) && $source['lng'] !== '') {
-            return new self($postType, latKey: $source['lat'], lngKey: $source['lng']);
+            return new self($postType, latKey: $source['lat'], lngKey: $source['lng'], public: $public);
         }
 
-        throw new \InvalidArgumentException("The place of \"{$postType}\" needs a meta key, or ['lat' => key, 'lng' => key].");
+        throw new InvalidGeoSource("The place of \"{$postType}\" needs a meta key, or ['lat' => key, 'lng' => key].");
     }
 
     /**
@@ -52,6 +54,14 @@ final readonly class GeoSource
     public function keys(): array
     {
         return $this->key !== '' ? [$this->key] : [$this->latKey, $this->lngKey];
+    }
+
+    /**
+     * What the last full indexation recorded of this source: the type and the keys it reads.
+     */
+    public function signature(): string
+    {
+        return $this->postType.':'.implode(',', $this->keys());
     }
 
     /**

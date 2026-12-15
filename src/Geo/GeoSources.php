@@ -25,12 +25,13 @@ final class GeoSources
      * Declares where the posts of a type keep their place; a later declaration for the type replaces it.
      *
      * @param  string|array{lat?: mixed, lng?: mixed}  $source
+     * @param  bool  $public  Whether browsers may read the places (see PublicFields)
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidGeoSource
      */
-    public static function declare(string $postType, string|array $source): void
+    public static function declare(string $postType, string|array $source, bool $public = false): void
     {
-        self::$declared[$postType] = GeoSource::of($postType, $source);
+        self::$declared[$postType] = GeoSource::of($postType, $source, $public);
     }
 
     /**
@@ -61,6 +62,67 @@ final class GeoSources
     public static function any(): bool
     {
         return self::all() !== [];
+    }
+
+    /**
+     * Whether browsers may read the places of some post type.
+     */
+    public static function anyPublic(): bool
+    {
+        foreach (self::all() as $source) {
+            if ($source->public) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * What the declarations are, as the full indexation records it: a post type and its meta keys, sorted.
+     *
+     * @return list<string>
+     */
+    public static function signature(): array
+    {
+        $signature = array_map(static fn (GeoSource $source): string => $source->signature(), array_values(self::all()));
+        sort($signature);
+
+        return $signature;
+    }
+
+    /**
+     * What the last full indexation put in `_geo`: the declarations it saw, none for a site indexed before.
+     *
+     * @return list<string>
+     */
+    public static function indexed(): array
+    {
+        $structure = get_option('meiliscout/last_indexing_structure', []);
+        $geo = is_array($structure) && is_array($structure['geo'] ?? null) ? $structure['geo'] : [];
+
+        return array_values(array_filter($geo, is_string(...)));
+    }
+
+    /**
+     * Whether the last full indexation wrote the places of the posts a query reads. Only that run does:
+     * settings and single saves can come first, and an index would then filter on `_geo` with no place in it.
+     *
+     * @param  list<string>|'any'  $postTypes  The types the query asks for
+     */
+    public static function indexedFor(array|string $postTypes): bool
+    {
+        $indexed = self::indexed();
+        $asked = [];
+
+        foreach (self::all() as $source) {
+            if ($postTypes === 'any' || in_array($source->postType, $postTypes, true)) {
+                $asked[] = $source->signature();
+            }
+        }
+
+        // No declared type among them: the answer is the one of a type with a place, so some must be indexed
+        return $asked === [] ? $indexed !== [] : array_diff($asked, $indexed) === [];
     }
 
     /**

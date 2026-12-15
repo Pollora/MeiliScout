@@ -7,6 +7,7 @@ namespace Pollora\MeiliScout\Tests\Unit\Services;
 use Meilisearch\Client;
 use Meilisearch\Exceptions\ApiException;
 use Pollora\MeiliScout\Contracts\Indexable;
+use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Services\ActivityLog;
 use Pollora\MeiliScout\Services\Indexer;
 use Pollora\MeiliScout\Services\IndexingLogger;
@@ -191,6 +192,18 @@ test('a failure to remove deleted content is logged and does not fail the run', 
 
     expect($seen->entries)->toContain('error: Failed to remove the documents of deleted content: timeout')
         ->and($seen->completed)->toBe(['completed']);
+});
+
+test('a finished run records the places it indexed, which is what lets geo queries run', function () {
+    GeoSources::declare('agency', 'location');
+    $client = fakeEngine($this, $calls);
+
+    bulkIndexer($client, runLogger($this), [new PlainPosts([1])])->index();
+
+    expect(get_option('meiliscout/last_indexing_structure')['geo'])->toBe(['agency:location'])
+        ->and(GeoSources::indexedFor(['agency']))->toBeTrue();
+
+    GeoSources::reset();
 });
 
 test('a finished run records the structure indexed and an entry in the activity log', function () {
@@ -501,6 +514,7 @@ test('a change since the last indexation is told apart by what changed', functio
         'term_meta_keys' => ['color'],
         'searchable' => null,
         'statuses' => ['publish'],
+        'geo' => [],
         'last_indexed' => '2026-10-01 10:00:00',
     ]);
     update_option('meiliscout/indexed_meta_keys', ['price']);
@@ -508,6 +522,8 @@ test('a change since the last indexation is told apart by what changed', functio
     $change();
 
     $result = bulkIndexer(null, runLogger($this), [])->checkStructureChanges();
+
+    GeoSources::reset();
 
     expect($result)->toBe(['has_changed' => true, 'changes' => [$key => $expected], 'last_indexed' => '2026-10-01 10:00:00']);
 })->with([
@@ -518,6 +534,7 @@ test('a change since the last indexation is told apart by what changed', functio
     'a meta key replaced' => ['meta_keys', fn () => update_option('meiliscout/indexed_meta_keys', ['size']), ['added' => ['size'], 'removed' => ['price']]],
     'a term meta key removed' => ['term_meta_keys', fn () => update_option('meiliscout/indexed_term_meta_keys', []), ['added' => [], 'removed' => ['color']]],
     'searchable fields chosen' => ['searchable', fn () => update_option('meiliscout/searchable_attributes', ['post_title']), ['added' => ['post_title'], 'removed' => []]],
+    'a place declared' => ['geo', fn () => GeoSources::declare('agency', 'location'), ['added' => ['agency:location'], 'removed' => []]],
     'private posts turned on' => ['statuses', fn () => update_option('meiliscout/index_private', true), ['added' => ['private'], 'removed' => []]],
 ]);
 

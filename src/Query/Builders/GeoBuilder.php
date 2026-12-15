@@ -7,9 +7,8 @@ namespace Pollora\MeiliScout\Query\Builders;
 use Pollora\MeiliScout\Contracts\QueryInterface;
 use Pollora\MeiliScout\Geo\GeoArea;
 use Pollora\MeiliScout\Geo\GeoSources;
+use Pollora\MeiliScout\Query\QueryVars;
 use Pollora\MeiliScout\Query\UnsupportedQuery;
-use Pollora\MeiliScout\Services\IndexNames;
-use Pollora\MeiliScout\Services\IndexSettings;
 
 /**
  * meiliscout_geo: only the posts with a place in the area. Runs after
@@ -30,9 +29,8 @@ final class GeoBuilder implements QueryBuilderInterface
             return;
         }
 
-        // Pushed with the settings of an index whose post types have a place (meiliscout_register_geo())
-        $sortable = IndexSettings::sortable(IndexNames::active('posts'));
-        if ($sortable !== null && ! in_array(GeoSources::FIELD, $sortable, true)) {
+        // Only a full indexation writes the places: settings are pushed from the first save, before any has `_geo`
+        if (! GeoSources::indexedFor(QueryVars::postTypes($query))) {
             throw new UnsupportedQuery('geo_not_indexed');
         }
 
