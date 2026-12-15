@@ -2,7 +2,7 @@
 
 MeiliScout answers a `WP_Query` from Meilisearch when the query asks for it (`'use_meilisearch' => true`) or when the settings cover it (Settings › Queries). It returns the posts MySQL would have returned, in the same order, with the same `found_posts` and `max_num_pages`.
 
-**Translate or fall back.** Every argument of the query is either translated faithfully, or the whole query runs on MySQL and the reason is recorded. A query is never answered by Meilisearch with an argument dropped.
+**Translate or fall back.** Every argument of the query is either translated exactly, or the whole query runs on MySQL and the reason is recorded. A query is never answered by Meilisearch with an argument dropped.
 
 ```php
 $query = new WP_Query([
