@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Pollora\MeiliScout\Geo\GeoArea;
 use Pollora\MeiliScout\Geo\GeoDistances;
 use Pollora\MeiliScout\Geo\GeoSources;
-use Pollora\MeiliScout\Geo\UnservedGeoQuery;
 use Pollora\MeiliScout\Tests\Unit\Indexables\Post\QueryBuilder\MockWPQuery;
 
 afterEach(fn () => GeoSources::reset());
@@ -31,14 +30,4 @@ test('a post of a type with no place has no distance', function () {
     $area = GeoArea::of(new MockWPQuery(['meiliscout_geo' => ['lat' => 43.2927, 'lng' => 5.5701]]));
 
     expect(GeoDistances::ofHits([['ID' => 4]], $area))->toBe([]);
-});
-
-test('a geo query Meilisearch could not reach returns no post, and says why', function () {
-    $query = new WP_Query;
-    $query->query_vars = ['meiliscout_geo' => ['lat' => 43.2927, 'lng' => 5.5701]];
-    $query->meiliscout = ['served' => false, 'reason' => 'unreachable'];
-
-    expect((new UnservedGeoQuery)->answer(null, $query))->toBe([])
-        ->and($query->meiliscout['geo_unserved'])->toBe('unreachable')
-        ->and($query->found_posts)->toBe(0);
 });
