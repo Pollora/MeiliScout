@@ -73,7 +73,11 @@ add_filter('meiliscout/post/should_index', function (bool $index, WP_Post $post)
 }, 10, 2);
 ```
 
-A post left out is out of **every query Meilisearch serves**: a `WP_Query` that MySQL would answer with it gets the others only. Leave out posts no query served by Meilisearch needs (here, queries asking for `'post_parent' => 0`), or keep those queries on MySQL (`'use_meilisearch' => false`). The counts the checks compare with MySQL (`wp meiliscout check-listings`) count them out too.
+A post left out is out of **every query Meilisearch serves**: a `WP_Query` that MySQL would answer with it gets the others only. Leave out posts no query served by Meilisearch needs (here, queries asking for `'post_parent' => 0`), or keep those queries on MySQL (`'use_meilisearch' => false`). **The counts do not follow the filter.** The progress of an indexation and the checks that compare the index with MySQL (`wp meiliscout check-queries`, `check-listings`) count every post of an indexed type and status: the posts left out show as skipped, or as differences. Counting them out would mean running the filter on every post of the site.
+
+**Each save of a post left out sends a delete task** to Meilisearch (and one to the mirror index), even when the post was never indexed, as the site cannot tell. A bulk import of such posts queues as many tasks: import them with the filter off, or expect the task queue to fill.
+
+The filter runs on a full indexation, a page of 1,000 posts at a time, with the post, meta and term caches primed for the page and the runtime cache emptied after it: a filter reading a meta costs no query per post.
 
 ### meiliscout/post/thumbnail_size, meiliscout/post/thumbnail
 

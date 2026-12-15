@@ -30,3 +30,12 @@ it('keeps the posts the filter allows that still exist', function () {
     expect(PostInclusion::filter([KEPT_POST, GONE_POST]))->toBe([KEPT_POST])
         ->and(PostInclusion::allows(new WP_Post(KEPT_POST)))->toBeTrue();
 });
+
+it('primes the meta and the terms of the page, then empties the runtime cache so the full indexation does not pile posts up', function () {
+    $GLOBALS['filters'][PostInclusion::HOOK] = true;
+
+    PostInclusion::filter([KEPT_POST]);
+
+    expect(wpCalls('_prime_post_caches'))->toBe([[[KEPT_POST], true, true]])
+        ->and(wpCalls('wp_cache_flush_runtime'))->toHaveCount(1);
+});

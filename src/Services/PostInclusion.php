@@ -40,12 +40,23 @@ final class PostInclusion
             return $ids;
         }
 
-        _prime_post_caches($ids, false, false);
+        // A page at a time, off the persistent object cache and out of PHP memory afterwards: a
+        // full indexation reads the whole index, and the cache would grow with it
+        return array_values(ObjectCacheIsolation::run(static function () use ($ids): array {
+            // Meta and terms primed too: a filter reading one would otherwise query once per post
+            _prime_post_caches($ids, true, true);
 
-        return array_values(array_filter($ids, static function (int $id): bool {
-            $post = get_post($id);
+            $kept = array_values(array_filter($ids, static function (int $id): bool {
+                $post = get_post($id);
 
-            return $post instanceof WP_Post && self::allows($post);
+                return $post instanceof WP_Post && self::allows($post);
+            }));
+
+            if (function_exists('wp_cache_flush_runtime')) {
+                wp_cache_flush_runtime();
+            }
+
+            return $kept;
         }));
     }
 }

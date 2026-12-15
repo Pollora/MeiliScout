@@ -7,6 +7,7 @@ namespace Pollora\MeiliScout\Services;
 use Meilisearch\Client;
 use Meilisearch\Contracts\DocumentsQuery;
 use Pollora\MeiliScout\Config\Settings;
+use Pollora\MeiliScout\Contracts\HasDependentDocuments;
 use Pollora\MeiliScout\Contracts\Indexable;
 use Pollora\MeiliScout\Indexables\PostIndexable;
 use Pollora\MeiliScout\Indexables\TaxonomyIndexable;
@@ -66,6 +67,13 @@ final class OrphanDocuments
         // Deleted once every page is read: deleting along would shift the offsets
         foreach (array_chunk($orphans, self::PAGE) as $chunk) {
             $index->deleteDocuments($chunk);
+
+            // What a document brought along goes with it, as when the item is removed on save
+            $dependents = $indexable instanceof HasDependentDocuments ? $indexable->dependentDocumentsFilter($chunk) : null;
+
+            if ($dependents !== null) {
+                $index->deleteDocuments(['filter' => $dependents]);
+            }
         }
 
         return count($orphans);
