@@ -74,6 +74,24 @@ export const Icon = ( { name, size = 16, strokeWidth = 2, ...props } ) => (
 	</svg>
 );
 
+/* The brand mark (a map pin around the "o" of the name), in the color given. */
+export const BrandMark = ( { size = 20, color = '#FF5CAA', ...props } ) => (
+	<svg
+		width={ size }
+		height={ size }
+		viewBox="14 -510 546 546"
+		aria-hidden="true"
+		focusable="false"
+		{ ...props }
+	>
+		<path
+			d="M537.8 -259.2 L552.5 5.6 Q553.8 29.6 529.9 28.3 L265 13.6 A258.8 258.8 0 1 1 537.8 -259.2 Z M279 -145Q321 -145 348 -172.5Q375 -200 375 -245Q375 -290 348 -317.5Q321 -345 279 -345Q238 -345 211 -317.5Q184 -290 184 -245Q184 -201 211 -173Q238 -145 279 -145Z"
+			fill={ color }
+			fillRule="evenodd"
+		/>
+	</svg>
+);
+
 export const Pill = ( { tone, children } ) => (
 	<span className={ 'ms-pill' + ( tone ? ' ms-pill--' + tone : '' ) }>
 		{ children }

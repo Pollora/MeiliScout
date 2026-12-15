@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Interface
+
+- The new MeiliScout logo: in the header of the admin app, in the setup assistant, as the admin menu icon, and on the README banner. The logo files are in `docs/images/logo/`.
+
 ### Development
 
 - The build tools pull patched versions of css-what, KaTeX, js-yaml, minimatch and smol-toml (npm advisories in the development dependencies; the plugin does not ship them).
