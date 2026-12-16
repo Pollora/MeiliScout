@@ -3,7 +3,7 @@ import domReady from '@wordpress/dom-ready';
 import { __, sprintf } from '@wordpress/i18n';
 
 import './admin.css';
-import { BrandMark, Icon, Pill, useResource } from './components';
+import { Pill, Wordmark, useResource } from './components';
 import { href } from './routes';
 import Overview from './screens/Overview';
 import Content from './screens/Content';
@@ -102,10 +102,9 @@ const Header = ( { connection, current } ) => (
 		<div className="ms-wrap ms-header__inner">
 			<div className="ms-header__top">
 				<div className="ms-brand">
-					<span className="ms-brand__logo">
-						<BrandMark size={ 20 } />
-					</span>
-					<h1 className="ms-brand__name">MeiliScout</h1>
+					<h1 className="ms-brand__name">
+						<Wordmark height={ 26 } />
+					</h1>
 					{ connection?.host && (
 						<>
 							<span className="ms-brand__sep" aria-hidden="true">

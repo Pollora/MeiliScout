@@ -1,6 +1,6 @@
 # Search weights and named fields: a step-by-step guide
 
-This guide tunes **what a search finds first**: which fields count (title, terms, excerpt, content, your custom fields) and how much, for each post type, and checks the result on the real site.
+This guide is about **weighting fields to decide what ranks first**: which fields count (title, terms, excerpt, content, your custom fields) and how much, for each post type, and checks the result on the real site.
 
 - **[Editor mode](#2-in-the-admin)**: the *Search weights* section of MeiliScout › Content. No code.
 - **[Developer mode](#6-in-code)**: a filter for the weights, and a function to give a custom field a readable name.
