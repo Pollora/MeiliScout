@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Security
+
+- The bundled `symfony/http-client` is updated to 7.4.27, which fixes request smuggling advisories.
+
 ### Posts with a place
 
 - New public API: `meiliscout_register_geo($postType, $source, $public = false)`, the `meiliscout/geo_sources` filter, the `meiliscout_geo` query var, `$post->distance`, and `$query->meiliscout['distances']` and `['geo_unserved']`.
