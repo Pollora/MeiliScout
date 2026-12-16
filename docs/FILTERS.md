@@ -73,9 +73,11 @@ add_filter('meiliscout/post/should_index', function (bool $index, WP_Post $post)
 }, 10, 2);
 ```
 
+**Answer from the post alone** (its type, parent, meta, terms), never from the context: the current user, `is_admin()`, the request. The filter runs on each save and on each full indexation, from the admin, cron or WP-CLI: one that answers `false` only because no user is logged in there removes the posts from the index.
+
 A post left out is out of **every query Meilisearch serves**: a `WP_Query` that MySQL would answer with it gets the others only. Leave out posts no query served by Meilisearch needs (here, queries asking for `'post_parent' => 0`), or keep those queries on MySQL (`'use_meilisearch' => false`). **The counts do not follow the filter.** The progress of an indexation and the checks that compare the index with MySQL (`wp meiliscout check-queries`, `check-listings`) count every post of an indexed type and status: the posts left out show as skipped, or as differences. Counting them out would mean running the filter on every post of the site.
 
-**Each save of a post left out sends a delete task** to Meilisearch (and one to the mirror index), even when the post was never indexed, as the site cannot tell. A bulk import of such posts queues as many tasks: import them with the filter off, or expect the task queue to fill.
+**Each save of a post left out sends a delete task** to Meilisearch (and one to the mirror index), even when the post was never indexed, as the site cannot tell. A bulk import of such posts queues as many tasks: expect the task queue to fill. Turning the filter off for the import does not help: each post would be written to the index instead, and stay there until it is saved again with the filter on, or until the next full indexation.
 
 The filter runs on a full indexation, a page of 1,000 posts at a time, with the post, meta and term caches primed for the page and the runtime cache emptied after it: a filter reading a meta costs no query per post.
 
