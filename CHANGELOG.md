@@ -6,6 +6,10 @@
 
 - The bundled `symfony/http-client` is updated to 7.4.27, which fixes request smuggling advisories.
 
+### Indexing
+
+- New public hook: `meiliscout/post/should_index` (`bool $index, WP_Post $post`) leaves posts of an indexed type and status out of the posts index: never written, removed when saved again once left out, and by the next full indexation (rebuilt or updated in place). They are then out of the queries Meilisearch serves. See [docs/FILTERS.md](docs/FILTERS.md#meiliscoutpostshould_index).
+
 ### Posts with a place
 
 - New public API: `meiliscout_register_geo($postType, $source, $public = false)`, the `meiliscout/geo_sources` filter, the `meiliscout_geo` query var, `$post->distance`, and `$query->meiliscout['distances']` and `['geo_unserved']`.
