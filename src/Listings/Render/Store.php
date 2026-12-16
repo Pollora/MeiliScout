@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Pollora\MeiliScout\Listings\Render;
 
+use Pollora\MeiliScout\Listings\Definition\FacetDefinition;
 use Pollora\MeiliScout\Listings\Language\Languages;
 use Pollora\MeiliScout\Listings\Query\ListingResult;
 use Pollora\MeiliScout\Listings\Seo\SeoPolicy;
 use Pollora\MeiliScout\Listings\State\ListingState;
+use Pollora\MeiliScout\Listings\State\MapArea;
 use Pollora\MeiliScout\Listings\State\UrlCodec;
 use Pollora\MeiliScout\Listings\Transport\TenantTokens;
 
@@ -48,6 +50,15 @@ final class Store
                 'min' => isset($range['min']) ? UrlCodec::number($facet, $range['min']) : '',
                 'max' => isset($range['max']) ? UrlCodec::number($facet, $range['max']) : '',
             ];
+
+            if ($facet->isMap()) {
+                $facets[$facet->key]['markers'] = $result->facets[$facet->key]['markers'] ?? [];
+                $facets[$facet->key]['area'] = MapArea::format($state->areaOf($facet->key));
+            }
+        }
+
+        if ($definition->map() instanceof FacetDefinition) {
+            wp_interactivity_state(self::NAMESPACE, ['mapTiles' => MapTiles::settings()]);
         }
 
         wp_interactivity_state(self::NAMESPACE, [
@@ -56,6 +67,7 @@ final class Store
                     'template' => $result->template,
                     'values' => (object) $state->values,
                     'ranges' => (object) $state->ranges,
+                    'areas' => (object) $state->areas,
                     'sort' => $state->sort !== '' ? $state->sort : $definition->defaultSort,
                     'search' => $state->search,
                     'page' => $state->page,
@@ -99,6 +111,10 @@ final class Store
                 'remove' => __('Remove filter: %s', 'meiliscout'),
                 /* translators: 1: a facet's label, 2: its value */
                 'facetValue' => __('%1$s: %2$s', 'meiliscout'),
+                'mapArea' => __('area shown', 'meiliscout'),
+                'zoomIn' => __('Zoom in', 'meiliscout'),
+                'zoomOut' => __('Zoom out', 'meiliscout'),
+                'close' => __('Close', 'meiliscout'),
                 'apply' => __('Apply', 'meiliscout'),
                 'see' => [
                     'zero' => _n('See %d result', 'See %d results', 0, 'meiliscout'),
@@ -138,6 +154,9 @@ final class Store
         ], $items, array_keys($items));
     }
 
+    /**
+     * 1000 – 5000, ≥ 1000, ≤ 5000.
+     */
     public static function rangeLabel(string $min, string $max): string
     {
         return match (true) {
@@ -183,21 +202,8 @@ final class Store
             'expanded' => fn (): bool => false,
             'moreLabel' => fn (): string => wp_interactivity_state(self::NAMESPACE)['i18n']['more'],
             'applyLabel' => fn (): string => wp_interactivity_state(self::NAMESPACE)['i18n']['apply'],
-            'filterCount' => function () use ($listing): int {
-                $current = $listing();
-
-                return array_sum(array_map(fn ($v): int => count((array) $v), (array) ($current['values'] ?? [])))
-                    + count((array) ($current['ranges'] ?? []))
-                    + (($current['search'] ?? '') !== '' ? 1 : 0);
-            },
-            'filterCountLabel' => function () use ($listing): string {
-                $current = $listing();
-                $count = array_sum(array_map(fn ($v): int => count((array) $v), (array) ($current['values'] ?? [])))
-                    + count((array) ($current['ranges'] ?? []))
-                    + (($current['search'] ?? '') !== '' ? 1 : 0);
-
-                return '('.$count.')';
-            },
+            'filterCount' => fn (): int => self::filterCount($listing()),
+            'filterCountLabel' => fn (): string => '('.self::filterCount($listing()).')',
             'seeLabel' => function () use ($listing): string {
                 $total = (int) ($listing()['total'] ?? 0);
                 $labels = wp_interactivity_state(self::NAMESPACE)['i18n']['see'];
@@ -206,6 +212,9 @@ final class Store
             },
             'rangeMin' => fn (): string => (string) ($listing()['facets'][wp_interactivity_get_context()['facet'] ?? '']['min'] ?? ''),
             'rangeMax' => fn (): string => (string) ($listing()['facets'][wp_interactivity_get_context()['facet'] ?? '']['max'] ?? ''),
+            'mapArea' => fn (): string => (string) ($listing()['facets'][wp_interactivity_get_context()['facet'] ?? '']['area'] ?? ''),
+            // The client draws it
+            'mapHidden' => fn (): bool => true,
             'rangeMinLimit' => fn (): string => self::limit($listing(), 'min'),
             'rangeMaxLimit' => fn (): string => self::limit($listing(), 'max'),
             'activeFilters' => function () use ($listing): array {
@@ -230,6 +239,12 @@ final class Store
                         );
                         $label = sprintf(wp_interactivity_state(self::NAMESPACE)['i18n']['facetValue'], $facet['label'] ?? $key, self::rangeLabel($bounds[0], $bounds[1]));
                         $filters[] = ['id' => $key.':range', 'facet' => $key, 'value' => '', 'label' => $label, 'removeLabel' => sprintf($remove, $label)];
+                    }
+
+                    if (isset(((array) ($current['areas'] ?? []))[$key])) {
+                        $i18n = wp_interactivity_state(self::NAMESPACE)['i18n'];
+                        $label = sprintf($i18n['facetValue'], $facet['label'] ?? $key, $i18n['mapArea']);
+                        $filters[] = ['id' => $key.':area', 'facet' => $key, 'value' => '', 'label' => $label, 'removeLabel' => sprintf($remove, $label)];
                     }
                 }
 
@@ -268,14 +283,24 @@ final class Store
             'hasFilters' => function () use ($listing): bool {
                 $current = $listing();
 
-                return array_filter((array) ($current['values'] ?? [])) !== [] || array_filter((array) ($current['ranges'] ?? [])) !== [] || ($current['search'] ?? '') !== '';
+                return array_filter((array) ($current['values'] ?? [])) !== [] || array_filter((array) ($current['ranges'] ?? [])) !== [] || (array) ($current['areas'] ?? []) !== [] || ($current['search'] ?? '') !== '';
             },
         ]);
     }
 
     /**
-     * 1000 – 5000, ≥ 1000, ≤ 5000.
+     * The choices a visitor made: what the Filters button counts.
+     *
+     * @param  array<string, mixed>  $listing
      */
+    private static function filterCount(array $listing): int
+    {
+        return array_sum(array_map(fn ($v): int => count((array) $v), (array) ($listing['values'] ?? [])))
+            + count((array) ($listing['ranges'] ?? []))
+            + count((array) ($listing['areas'] ?? []))
+            + (($listing['search'] ?? '') !== '' ? 1 : 0);
+    }
+
     /**
      * A range's lower or upper limit in the facet in the context: what the posts have (a day for a date range).
      *

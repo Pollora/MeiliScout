@@ -24,17 +24,27 @@ import {
 	parseUrl,
 	url as urlOf,
 } from './codec';
-import { counts, read, results, withOverflow } from './plan';
-import { formatDate, hitFromDocument, pageItems, pageLinks } from './hits';
+import { counts, markers, read, results, withOverflow } from './plan';
+import {
+	formatDate,
+	hitFromDocument,
+	markersFromDocuments,
+	pageItems,
+	pageLinks,
+} from './hits';
+import { formatArea } from './area';
 
 const NAMESPACE = 'meiliscout/listing';
-const CONTRACT = 4;
+const CONTRACT = 5;
 
 /** Requests in flight, by listing: a newer change aborts them. */
 const controllers = new Map();
 
 /** Pending search or bound typing, by listing. */
 const timers = new Map();
+
+/** The maps drawn, by element. */
+const maps = new WeakMap();
 
 const { state, actions } = store( NAMESPACE, {
 	state: {
@@ -122,11 +132,18 @@ const { state, actions } = store( NAMESPACE, {
 		get rangeMaxLimit() {
 			return rangeLimit( 'max' );
 		},
+		get mapArea() {
+			const { listing, facet } = getContext();
+			return state.listings[ listing ].facets[ facet ].area;
+		},
+		get mapHidden() {
+			// Nothing to show, and nothing that could bring markers
+			const { listing, facet } = getContext();
+			const { template, facets } = state.listings[ listing ];
+			return ! template && ! facets[ facet ].markers.length;
+		},
 		get totalLabel() {
-			const total = state.listings[ getContext().listing ].total;
-			const labels = state.i18n.total;
-			const label = pluralLabel( labels, total );
-			return label.replace( '%d', String( total ) );
+			return resultsCount( state.listings[ getContext().listing ].total );
 		},
 		get search() {
 			return state.listings[ getContext().listing ].search || '';
@@ -175,6 +192,7 @@ const { state, actions } = store( NAMESPACE, {
 					0
 				) +
 				Object.keys( listing.ranges ).length +
+				Object.keys( listing.areas ).length +
 				( listing.search !== '' ? 1 : 0 )
 			);
 		},
@@ -194,6 +212,7 @@ const { state, actions } = store( NAMESPACE, {
 			return (
 				Object.values( listing.values ).some( ( v ) => v.length ) ||
 				Object.keys( listing.ranges ).length > 0 ||
+				Object.keys( listing.areas ).length > 0 ||
 				listing.search !== ''
 			);
 		},
@@ -228,6 +247,18 @@ const { state, actions } = store( NAMESPACE, {
 						.replace( '%2$s', range );
 					filters.push( {
 						id: facet.key + ':range',
+						facet: facet.key,
+						value: '',
+						label,
+						removeLabel: remove.replace( '%s', label ),
+					} );
+				}
+				if ( listing.areas[ facet.key ] ) {
+					const label = facetValue
+						.replace( '%1$s', facet.label )
+						.replace( '%2$s', state.i18n.mapArea );
+					filters.push( {
+						id: facet.key + ':area',
 						facet: facet.key,
 						value: '',
 						label,
@@ -388,11 +419,12 @@ const { state, actions } = store( NAMESPACE, {
 		 * The state the form shows, applied.
 		 *
 		 * @param {HTMLFormElement} form
+		 * @param {string}          history push or replace
 		 */
-		apply( form ) {
+		apply( form, history = 'push' ) {
 			const { listing: id } = getContext();
 			const next = formState( state.listings[ id ], form );
-			return actions.update( id, next, 'push' );
+			return actions.update( id, next, history );
 		},
 
 		removeFilter() {
@@ -403,6 +435,7 @@ const { state, actions } = store( NAMESPACE, {
 				next.search = '';
 			} else if ( filter.value === '' ) {
 				delete next.ranges[ filter.facet ];
+				delete next.areas[ filter.facet ];
 			} else {
 				next.values[ filter.facet ] = (
 					next.values[ filter.facet ] || []
@@ -423,7 +456,14 @@ const { state, actions } = store( NAMESPACE, {
 			event.preventDefault();
 			return actions.update(
 				id,
-				{ values: {}, ranges: {}, sort: '', page: 1, search: '' },
+				{
+					values: {},
+					ranges: {},
+					areas: {},
+					sort: '',
+					page: 1,
+					search: '',
+				},
 				'push'
 			);
 		},
@@ -549,6 +589,11 @@ const { state, actions } = store( NAMESPACE, {
 					screenReaderAnnouncement: false,
 				} );
 
+				// A newer change came meanwhile: its state is the one to show
+				if ( controller.signal.aborted ) {
+					return;
+				}
+
 				moveTo( listing, next );
 				if ( counted ) {
 					applyCounts( listing, next, counted );
@@ -595,20 +640,13 @@ const { state, actions } = store( NAMESPACE, {
 					if ( ! next ) {
 						return; // Not one of the listing's URLs
 					}
-					const { page } = next;
 					if ( listing.transport === 'client' ) {
 						actions.update( id, next, 'none' );
 						return;
 					}
 					countFacets( listing, next ).then(
 						( counted ) => {
-							Object.assign( listing, {
-								values: next.values,
-								ranges: next.ranges,
-								sort: next.sort || listing.template.defaultSort,
-								search: next.search,
-								page,
-							} );
+							moveTo( listing, next );
 							applyCounts( listing, next, counted );
 						},
 						() => {}
@@ -635,6 +673,82 @@ const { state, actions } = store( NAMESPACE, {
 			if ( ready( listing ) && listing.template.apply === 'instant' ) {
 				getElement().ref.hidden = false;
 			}
+		},
+
+		/**
+		 * Draws a map, its code loaded then. Moved by the visitor, it
+		 * filters on the area it shows, as a field of the form would.
+		 */
+		map() {
+			const { listing: id, facet } = getContext();
+			const { ref } = getElement();
+			const listing = state.listings[ id ];
+			const entry = listing.facets[ facet ];
+			const field = ref.parentElement.querySelector(
+				'[data-meiliscout-area]'
+			);
+			const onMove = withScope( ( area ) => {
+				field.value = area;
+				// Without the client, the Apply button sends it
+				if ( ! ready( listing ) ) {
+					return;
+				}
+				if ( listing.template.apply === 'instant' ) {
+					// One step back leaves the map's filter, however long the visitor moved it
+					actions.apply(
+						field.form,
+						entry.area ? 'replace' : 'push'
+					);
+				} else {
+					actions.preview( field.form );
+				}
+			} );
+			let removed = false;
+
+			import( /* webpackChunkName: "listings/map" */ './map' ).then(
+				( { createMap, leaflet } ) => {
+					if ( removed ) {
+						return;
+					}
+					const map = createMap( ref, {
+						tiles: state.mapTiles,
+						labels: state.i18n,
+						clusterLabel: resultsCount,
+						onMove: field ? onMove : null,
+						onPopup: ( marker, popup ) =>
+							emit( id, 'meiliscout:popup', {
+								facet,
+								marker,
+								popup,
+							} ),
+					} );
+					maps.set( ref, map );
+					map.update( plain( entry.markers ), entry.area );
+					emit( id, 'meiliscout:map', {
+						facet,
+						map: map.instance,
+						leaflet,
+					} );
+				}
+			);
+
+			return () => {
+				removed = true;
+				maps.get( ref )?.remove();
+				maps.delete( ref );
+			};
+		},
+
+		/**
+		 * The markers and the area of the listing's state, on its map.
+		 */
+		updateMap() {
+			const { listing, facet } = getContext();
+			const entry = state.listings[ listing ].facets[ facet ];
+			// Read before the map is there: what this callback runs again for
+			const { area } = entry;
+			const places = plain( entry.markers );
+			maps.get( getElement().ref )?.update( places, area );
 		},
 
 		/**
@@ -694,6 +808,27 @@ function pluralLabel( labels, total ) {
 		return labels.zero;
 	}
 	return total === 1 ? labels.one : labels.many;
+}
+
+/**
+ * @param {number} count
+ * @return {string} 12 results.
+ */
+function resultsCount( count ) {
+	return pluralLabel( state.i18n.total, count ).replace(
+		'%d',
+		String( count )
+	);
+}
+
+/**
+ * A copy out of the store, for code that knows nothing of its proxies.
+ *
+ * @param {*} value
+ * @return {*} The copy.
+ */
+function plain( value ) {
+	return JSON.parse( JSON.stringify( value ) );
 }
 
 /**
@@ -793,6 +928,7 @@ function current( listing ) {
 				{ ...v },
 			] )
 		),
+		areas: plain( listing.areas ),
 		sort: listing.sort === listing.template.defaultSort ? '' : listing.sort,
 		page: listing.page,
 		search: listing.search,
@@ -842,11 +978,37 @@ async function multiSearch( listing, searches, signal ) {
  * @param {Object}      listing
  * @param {Object}      next
  * @param {AbortSignal} signal
- * @return {Promise<Object>} The counts (plan.js read()).
+ * @return {Promise<Object>} The counts (plan.js read()), and a map's markers.
  */
 async function countFacets( listing, next, signal ) {
-	const searches = counts( listing.template, next );
-	return read( searches, await multiSearch( listing, searches, signal ) );
+	const { searches, readAnswers } = countSearches( listing, next );
+	return readAnswers( await multiSearch( listing, searches, signal ) );
+}
+
+/**
+ * The searches counting the facets and finding a map's markers, and how
+ * their answers are read.
+ *
+ * @param {Object} listing
+ * @param {Object} next
+ * @return {{searches: Object[], readAnswers: Function}} The searches.
+ */
+function countSearches( listing, next ) {
+	const counting = counts( listing.template, next );
+	const placing = markers( listing.template, next );
+
+	return {
+		searches: [ ...counting, ...placing ],
+		readAnswers: ( answers ) => ( {
+			...read( counting, answers ),
+			markers: placing.length
+				? markersFromDocuments(
+						answers[ counting.length ]?.hits || [],
+						listing.template.publicMetas
+				  )
+				: [],
+		} ),
+	};
 }
 
 /**
@@ -860,7 +1022,9 @@ async function countFacets( listing, next, signal ) {
  * @return {Promise<{hits: Object[], total: number, counted: Object|null}>} The answer.
  */
 async function clientResults( listing, next, recount, signal ) {
-	const searches = recount ? counts( listing.template, next ) : [];
+	const { searches, readAnswers } = recount
+		? countSearches( listing, next )
+		: { searches: [], readAnswers: () => null };
 	const answers = await multiSearch(
 		listing,
 		[ ...searches, results( listing.template, next ) ],
@@ -877,7 +1041,7 @@ async function clientResults( listing, next, recount, signal ) {
 			)
 		),
 		total: page.estimatedTotalHits ?? page.totalHits ?? 0,
-		counted: recount ? read( searches, answers ) : null,
+		counted: readAnswers( answers ),
 	};
 }
 
@@ -952,8 +1116,8 @@ function emit( id, name, detail ) {
 }
 
 /**
- * Moves a listing's state to the choices of another: values, ranges (and
- * their fields), sort, search, page.
+ * Moves a listing's state to the choices of another: values, ranges and
+ * areas (and their fields), sort, search, page.
  *
  * @param {Object} listing
  * @param {Object} next
@@ -963,11 +1127,17 @@ function moveTo( listing, next ) {
 	Object.assign( listing, {
 		values: next.values,
 		ranges: next.ranges,
+		areas: next.areas,
 		sort: next.sort || listing.template.defaultSort,
 		search: next.search,
 		page: next.page,
 	} );
 	for ( const facet of listing.template.facets ) {
+		if ( facet.type === 'map' ) {
+			listing.facets[ facet.key ].area = formatArea(
+				next.areas[ facet.key ]
+			);
+		}
 		if ( facet.type === 'range' ) {
 			const range = next.ranges[ facet.key ] || {};
 			listing.facets[ facet.key ].min =
@@ -990,6 +1160,10 @@ function moveTo( listing, next ) {
 function applyCounts( listing, next, counted, total = true ) {
 	for ( const facet of listing.template.facets ) {
 		const entry = listing.facets[ facet.key ];
+		if ( facet.type === 'map' ) {
+			entry.markers = counted.markers;
+			continue;
+		}
 		entry.stats = counted.stats[ facet.field ] || null;
 
 		if ( facet.type === 'range' ) {

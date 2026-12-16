@@ -7,6 +7,7 @@ namespace Pollora\MeiliScout\Listings\Definition;
 use Pollora\MeiliScout\Config\Settings;
 use Pollora\MeiliScout\Fields\FieldRegistry;
 use Pollora\MeiliScout\Fields\MetaField;
+use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Listings\Render\Cards;
 use Pollora\MeiliScout\Listings\State\ReservedParameters;
 
@@ -138,6 +139,8 @@ final class ListingDefinition
             $facets[] = $built;
         }
 
+        array_push($errors, ...self::mapErrors($facets, $postTypes));
+
         foreach ($params as $param) {
             if (ReservedParameters::isReserved($param)) {
                 $errors[] = sprintf('The parameter "%s" is reserved (WordPress, WooCommerce or page caches read it).', $param);
@@ -228,6 +231,17 @@ final class ListingDefinition
         );
     }
 
+    public function map(): ?FacetDefinition
+    {
+        foreach ($this->facets as $facet) {
+            if ($facet->isMap()) {
+                return $facet;
+            }
+        }
+
+        return null;
+    }
+
     public function facet(string $key): ?FacetDefinition
     {
         foreach ($this->facets as $facet) {
@@ -237,6 +251,36 @@ final class ListingDefinition
         }
 
         return null;
+    }
+
+    /**
+     * A map needs places browsers may read; a query filters on one area.
+     *
+     * @param  list<FacetDefinition>  $facets
+     * @param  list<string>  $postTypes
+     * @return list<string>
+     */
+    private static function mapErrors(array $facets, array $postTypes): array
+    {
+        $maps = array_values(array_filter($facets, static fn (FacetDefinition $facet): bool => $facet->isMap()));
+
+        if ($maps === []) {
+            return [];
+        }
+
+        $errors = [];
+
+        if (count($maps) > 1) {
+            $errors[] = 'A listing has one map at most.';
+        }
+
+        if (array_intersect($postTypes, array_keys(GeoSources::all())) === []) {
+            $errors[] = sprintf('The facet "%s": none of the post types has a place (meiliscout_register_geo()).', $maps[0]->key);
+        } elseif (! GeoSources::anyPublic()) {
+            $errors[] = sprintf('The facet "%s": browsers may not read the places, declare them public (meiliscout_register_geo(), public: true).', $maps[0]->key);
+        }
+
+        return $errors;
     }
 
     /**
@@ -297,13 +341,14 @@ final class ListingDefinition
             // date: the post's date, date:modified: its last modification
             $rawSource === 'date' || $rawSource === 'date:published' => ['date', 'post_date'],
             $rawSource === 'date:modified' => ['date', 'post_modified'],
+            $rawSource === 'geo' => ['geo', GeoSources::FIELD],
             default => array_pad(explode(':', $rawSource, 2), 2, ''),
         };
-        $type = (string) ($args['type'] ?? FacetDefinition::LIST);
+        $type = (string) ($args['type'] ?? ($source === 'geo' ? FacetDefinition::MAP : FacetDefinition::LIST));
         $logic = (string) ($args['logic'] ?? 'or');
 
-        if (! in_array($source, ['taxonomy', 'meta', 'author', 'date'], true) || $name === '') {
-            $errors[] = sprintf('The facet "%s" needs a source: taxonomy:<name>, meta:<key>, author or date.', $key);
+        if (! in_array($source, ['taxonomy', 'meta', 'author', 'date', 'geo'], true) || $name === '') {
+            $errors[] = sprintf('The facet "%s" needs a source: taxonomy:<name>, meta:<key>, author, date or geo.', $key);
 
             return null;
         }
@@ -320,8 +365,14 @@ final class ListingDefinition
             return null;
         }
 
-        if (! in_array($type, [FacetDefinition::LIST, FacetDefinition::RANGE, FacetDefinition::BOOLEAN], true)) {
+        if (! in_array($type, [FacetDefinition::LIST, FacetDefinition::RANGE, FacetDefinition::BOOLEAN, FacetDefinition::MAP], true)) {
             $errors[] = sprintf('The facet "%s" has an unknown type "%s".', $key, $type);
+
+            return null;
+        }
+
+        if (($type === FacetDefinition::MAP) !== ($source === 'geo')) {
+            $errors[] = sprintf('The facet "%s": a map, and only a map, reads geo.', $key);
 
             return null;
         }
@@ -345,8 +396,8 @@ final class ListingDefinition
             return null;
         }
 
-        if ($display === 'chips' && $type === FacetDefinition::RANGE) {
-            $errors[] = sprintf('The facet "%s": a range has no values to show as chips.', $key);
+        if ($display === 'chips' && in_array($type, [FacetDefinition::RANGE, FacetDefinition::MAP], true)) {
+            $errors[] = sprintf('The facet "%s": a range or a map has no values to show as chips.', $key);
 
             return null;
         }
@@ -375,6 +426,7 @@ final class ListingDefinition
         $label = (string) ($args['label'] ?? match (true) {
             (bool) $taxonomy => $taxonomy->labels->singular_name,
             $source === 'author' => __('Author', 'meiliscout'),
+            $source === 'geo' => __('Map', 'meiliscout'),
             $source === 'date' && $type === FacetDefinition::RANGE => $name === 'post_modified' ? __('Date modified', 'meiliscout') : __('Date', 'meiliscout'),
             $source === 'date' => $name === 'post_modified' ? __('Year modified', 'meiliscout') : __('Year', 'meiliscout'),
             // A custom field a plugin named ("Budget"), rather than the facet's key
@@ -413,6 +465,7 @@ final class ListingDefinition
             paths: is_array($args['path'] ?? null) ? array_map(strval(...), $args['path']) : [],
             search: (bool) ($args['search'] ?? false),
             display: $display,
+            filterOnMove: (bool) ($args['filter_on_move'] ?? true),
         );
     }
 }

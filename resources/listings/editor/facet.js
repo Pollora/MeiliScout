@@ -43,6 +43,10 @@ const Preview = ( { attributes, taxonomy, label } ) => {
 		);
 	}
 
+	if ( attributes.type === 'map' ) {
+		return <p>{ __( 'The map shows on the page.', 'meiliscout' ) }</p>;
+	}
+
 	if ( attributes.type === 'range' ) {
 		return (
 			<div className="meiliscout-range">
@@ -123,6 +127,20 @@ const Preview = ( { attributes, taxonomy, label } ) => {
 	);
 };
 
+/**
+ * The kind a facet takes when its source changes: only a field keeps its own.
+ *
+ * @param {string} source
+ * @param {string} type   The current one.
+ * @return {string} The kind.
+ */
+const typeFor = ( source, type ) => {
+	if ( source === 'geo' ) {
+		return 'map';
+	}
+	return source.startsWith( 'meta:' ) && type !== 'map' ? type : 'list';
+};
+
 export default function FacetEdit( { attributes, setAttributes, clientId } ) {
 	const config = useEditorConfig();
 	const postTypes = useSelect(
@@ -153,6 +171,10 @@ export default function FacetEdit( { attributes, setAttributes, clientId } ) {
 	const isAuthor = attributes.source === 'author';
 	// The years of the post date: one date per post, like one author
 	const isDate = attributes.source.startsWith( 'date' );
+	const isMap = attributes.source === 'geo';
+	const hasPlaces = ( config?.geoPostTypes || [] ).some( ( type ) =>
+		postTypes.includes( type )
+	);
 	let label = attributes.label || taxonomy?.label;
 	if ( ! label ) {
 		// A named field's short name (the group is left out), as the front prints it
@@ -162,6 +184,9 @@ export default function FacetEdit( { attributes, setAttributes, clientId } ) {
 			: __( 'Facet', 'meiliscout' );
 		if ( isAuthor ) {
 			label = __( 'Author', 'meiliscout' );
+		}
+		if ( isMap ) {
+			label = __( 'Map', 'meiliscout' );
 		}
 		if ( isDate ) {
 			label =
@@ -183,6 +208,9 @@ export default function FacetEdit( { attributes, setAttributes, clientId } ) {
 			value: 'date:modified',
 			label: __( 'Year of last modification', 'meiliscout' ),
 		},
+		...( hasPlaces || isMap
+			? [ { value: 'geo', label: __( 'Place, on a map', 'meiliscout' ) } ]
+			: [] ),
 		...( config?.metaKeys || [] ).map( ( key ) => ( {
 			value: 'meta:' + key,
 			label: sprintf(
@@ -205,12 +233,7 @@ export default function FacetEdit( { attributes, setAttributes, clientId } ) {
 						onChange={ ( source ) =>
 							setAttributes( {
 								source,
-								type:
-									source.startsWith( 'taxonomy:' ) ||
-									source.startsWith( 'date' ) ||
-									source === 'author'
-										? 'list'
-										: attributes.type,
+								type: typeFor( source, attributes.type ),
 								// A post has one author, one date
 								logic:
 									source === 'author' ||
@@ -335,7 +358,41 @@ export default function FacetEdit( { attributes, setAttributes, clientId } ) {
 							onChange={ ( limit ) => setAttributes( { limit } ) }
 						/>
 					) }
-					{ attributes.type !== 'range' && (
+					{ isMap && (
+						<>
+							<ToggleControl
+								__nextHasNoMarginBottom
+								label={ __(
+									'Moving the map filters',
+									'meiliscout'
+								) }
+								help={ __(
+									'The results are the ones of the area it shows. Off, it only shows where they are.',
+									'meiliscout'
+								) }
+								checked={ attributes.filterOnMove }
+								onChange={ ( filterOnMove ) =>
+									setAttributes( { filterOnMove } )
+								}
+							/>
+							<TextControl
+								__nextHasNoMarginBottom
+								type="number"
+								min={ 0 }
+								label={ __(
+									'Markers at most (0: 1,000)',
+									'meiliscout'
+								) }
+								value={ attributes.limit }
+								onChange={ ( limit ) =>
+									setAttributes( {
+										limit: Number( limit ) || 0,
+									} )
+								}
+							/>
+						</>
+					) }
+					{ attributes.type !== 'range' && ! isMap && (
 						<SelectControl
 							__nextHasNoMarginBottom
 							label={ __( 'Values shown as', 'meiliscout' ) }
@@ -460,7 +517,7 @@ export default function FacetEdit( { attributes, setAttributes, clientId } ) {
 						'meiliscout-facet meiliscout-facet--' +
 						attributes.type +
 						( attributes.display === 'chips' &&
-						attributes.type !== 'range'
+						! [ 'range', 'map' ].includes( attributes.type )
 							? ' meiliscout-facet--chips'
 							: '' ),
 				} ) }

@@ -147,6 +147,44 @@ const scalar = ( value ) => {
 };
 
 /**
+ * A document's public metas, as text: Hits::metas().
+ *
+ * @param {Object}   document
+ * @param {string[]} keys
+ * @return {Object} The metas, by key.
+ */
+const metasOf = ( document, keys ) =>
+	Object.fromEntries(
+		keys.map( ( key ) => {
+			const value = document.metas?.[ key ] ?? '';
+			return [
+				key,
+				Array.isArray( value ) ? value.map( scalar ) : scalar( value ),
+			];
+		} )
+	);
+
+/**
+ * A map's markers from the documents: Markers::fromDocuments().
+ *
+ * @param {Object[]} documents Hits.
+ * @param {string[]} metas     The listing's public meta keys.
+ * @return {Object[]} The markers.
+ */
+export const markersFromDocuments = ( documents, metas ) =>
+	documents
+		.filter( ( document ) => document._geo )
+		.map( ( document ) => ( {
+			id: Number( document.ID ?? 0 ),
+			url: String( document.url ?? '' ),
+			title: decodeEntities( document.post_title ),
+			image: String( document.thumbnail?.url ?? '' ),
+			lat: Number( document._geo.lat ),
+			lng: Number( document._geo.lng ),
+			metas: metasOf( document, metas ),
+		} ) );
+
+/**
  * A card from a document: Hits::fromDocument().
  *
  * @param {Object}   document A hit, with _formatted.content_text cropped.
@@ -172,14 +210,6 @@ export const hitFromDocument = ( document, metas, names ) => {
 		} ) );
 	}
 
-	const values = {};
-	for ( const key of metas ) {
-		const value = document.metas?.[ key ] ?? '';
-		values[ key ] = Array.isArray( value )
-			? value.map( scalar )
-			: scalar( value );
-	}
-
 	const date = String( document.post_date ?? '' );
 
 	return {
@@ -191,7 +221,7 @@ export const hitFromDocument = ( document, metas, names ) => {
 		dateLabel: date === '' ? '' : formatDate( names, date ),
 		type: String( document.post_type ?? '' ),
 		terms,
-		metas: values,
+		metas: metasOf( document, metas ),
 	};
 };
 

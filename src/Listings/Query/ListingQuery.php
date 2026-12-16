@@ -6,9 +6,11 @@ namespace Pollora\MeiliScout\Listings\Query;
 
 use Meilisearch\Client;
 use Meilisearch\Contracts\SearchQuery;
+use Pollora\MeiliScout\Geo\GeoArea;
 use Pollora\MeiliScout\Listings\Definition\FacetDefinition;
 use Pollora\MeiliScout\Listings\Definition\ListingDefinition;
 use Pollora\MeiliScout\Listings\Render\Hits;
+use Pollora\MeiliScout\Listings\Render\Markers;
 use Pollora\MeiliScout\Listings\State\ListingState;
 use Pollora\MeiliScout\Query\UnsupportedQuery;
 use Pollora\MeiliScout\Services\ClientFactory;
@@ -64,6 +66,7 @@ final class ListingQuery
         }
 
         $authors = null;
+        $area = null;
 
         foreach ($definition->facets as $facet) {
             $clauses = FacetClauses::args($facet, $state);
@@ -72,6 +75,11 @@ final class ListingQuery
                 // Two author facets: the authors of both
                 $authors = $authors === null ? $clauses['author__in'] : (array_values(array_intersect($authors, $clauses['author__in'])) ?: [0]);
                 unset($clauses['author__in']);
+            }
+
+            if (isset($clauses[GeoArea::QUERY_VAR])) {
+                $area = $clauses[GeoArea::QUERY_VAR];
+                unset($clauses[GeoArea::QUERY_VAR]);
             }
 
             foreach ($clauses as $clause => $entries) {
@@ -89,6 +97,7 @@ final class ListingQuery
             'meta_query' => $groups['meta_query'] === [] ? null : ['relation' => 'AND', ...$groups['meta_query']],
             'date_query' => $groups['date_query'] === [] ? null : ['relation' => 'AND', ...$groups['date_query']],
             'author__in' => $authors,
+            GeoArea::QUERY_VAR => $area,
             's' => $state->search !== '' ? $state->search : null,
             'orderby' => $sort['orderby'],
             'order' => $sort['order'],
@@ -187,7 +196,7 @@ final class ListingQuery
      * The facets' values with their counts, the client's template, and a page
      * of results when asked (the client transport).
      *
-     * @return array{0: array<string, array{options: list<array{value: string, label: string, count: int, selected: bool, depth: int}>, stats: array{min: float, max: float}|null}>, 1: array<string, mixed>|null, 2: string|null, 3: array<string, mixed>|null}
+     * @return array{0: array<string, array{options: list<array{value: string, label: string, count: int, selected: bool, depth: int}>, stats: array{min: float, max: float}|null, markers?: list<array<string, mixed>>}>, 1: array<string, mixed>|null, 2: string|null, 3: array<string, mixed>|null}
      */
     private static function facets(ListingDefinition $definition, ListingState $state, bool $withResults = false): array
     {
@@ -205,8 +214,10 @@ final class ListingQuery
 
         try {
             $base = FacetPlan::baseFilter($definition);
+            $markersSearches = FacetPlan::markers($definition, $state, $base);
             $searches = [
                 ...FacetPlan::counts($definition, $state, $base),
+                ...$markersSearches,
                 ...($withResults ? [FacetPlan::results($definition, $state, $base)] : []),
                 FacetPlan::universe($definition, $base),
             ];
@@ -225,6 +236,13 @@ final class ListingQuery
 
         if ($withResults) {
             $page = array_pop($results) ?? [];
+            array_pop($searches);
+        }
+
+        $markers = [];
+
+        if ($markersSearches !== []) {
+            $markers = Markers::fromDocuments((array) (array_pop($results)['hits'] ?? []), $definition->publicMetas);
             array_pop($searches);
         }
 
@@ -251,7 +269,9 @@ final class ListingQuery
             $field = $facet->countField();
             $values = self::values($facet, array_keys($universe['facetDistribution'][$field] ?? []), $state);
 
-            if ($facet->type === FacetDefinition::RANGE) {
+            if ($facet->isMap()) {
+                $facets[$facet->key] = ['options' => [], 'stats' => null, 'markers' => $markers];
+            } elseif ($facet->type === FacetDefinition::RANGE) {
                 $facets[$facet->key] = ['options' => [], 'stats' => isset($stats[$field]) ? ['min' => (float) $stats[$field]['min'], 'max' => (float) $stats[$field]['max']] : null];
             } else {
                 $facets[$facet->key] = ['options' => self::withOverflow(array_map(fn (array $value): array => self::option(
@@ -277,7 +297,7 @@ final class ListingQuery
      */
     private static function values(FacetDefinition $facet, array $ids, ListingState $state): array
     {
-        if ($facet->type === FacetDefinition::RANGE) {
+        if ($facet->type === FacetDefinition::RANGE || $facet->isMap()) {
             return [];
         }
 

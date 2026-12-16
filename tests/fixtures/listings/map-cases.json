@@ -1,0 +1,90 @@
+{
+    "about": "A map facet (source geo): its area in the URL, the state and the filter, in MapArea/FacetClauses/FacetPlan (PHP) and area.js/codec.js/plan.js (JS); its markers from the documents, in Markers (PHP) and hits.js (JS).",
+    "facet": {
+        "key": "zone",
+        "param": "zone",
+        "path": null,
+        "type": "map",
+        "logic": "or",
+        "field": "_geo",
+        "decimals": 0,
+        "limit": 1000,
+        "filterOnMove": true,
+        "area": "_geoBoundingBox([{north}, {east}], [{south}, {west}])",
+        "placed": "_geoBoundingBox([90, 180], [-90, -180])",
+        "fields": ["ID", "url", "post_title", "thumbnail", "_geo", "metas.color", "metas.price"],
+        "values": {}
+    },
+    "cases": [
+        {
+            "name": "an area",
+            "query": "zone=48.9,2.5,48.75,-0.125",
+            "areas": { "zone": { "north": 48.9, "east": 2.5, "south": 48.75, "west": -0.125 } },
+            "canonical": "zone=48.9,2.5,48.75,-0.125",
+            "clause": "_geoBoundingBox([48.9, 2.5], [48.75, -0.125])"
+        },
+        {
+            "name": "a form's field, its commas encoded",
+            "query": "zone=48.9%2C2.5%2C48.75%2C2",
+            "areas": { "zone": { "north": 48.9, "east": 2.5, "south": 48.75, "west": 2 } },
+            "canonical": "zone=48.9,2.5,48.75,2",
+            "clause": "_geoBoundingBox([48.9, 2.5], [48.75, 2])"
+        },
+        {
+            "name": "rounded to a metre, without trailing zeros nor minus zero",
+            "query": "zone=48.123456789,10.500000,-0.000001,-0.0000149",
+            "areas": { "zone": { "north": 48.12346, "east": 10.5, "south": 0, "west": -0.00001 } },
+            "canonical": "zone=48.12346,10.5,0,-0.00001",
+            "clause": "_geoBoundingBox([48.12346, 10.5], [0, -0.00001])"
+        },
+        {
+            "name": "across the antimeridian",
+            "query": "zone=10,-170,-10,170",
+            "areas": { "zone": { "north": 10, "east": -170, "south": -10, "west": 170 } },
+            "canonical": "zone=10,-170,-10,170",
+            "clause": "_geoBoundingBox([10, -170], [-10, 170])"
+        },
+        { "name": "the south above the north", "query": "zone=40,2,41,1", "areas": {}, "canonical": "", "clause": null },
+        { "name": "a latitude beyond the pole", "query": "zone=91,2,41,1", "areas": {}, "canonical": "", "clause": null },
+        { "name": "a longitude beyond the antimeridian", "query": "zone=45,181,41,1", "areas": {}, "canonical": "", "clause": null },
+        { "name": "three sides", "query": "zone=45,2,41", "areas": {}, "canonical": "", "clause": null },
+        { "name": "no number", "query": "zone=45,2,41,NaN", "areas": {}, "canonical": "", "clause": null },
+        { "name": "a filter written by hand", "query": "zone=45,2,41,1]) OR (ID > 0", "areas": {}, "canonical": "", "clause": null },
+        { "name": "empty", "query": "zone=", "areas": {}, "canonical": "", "clause": null }
+    ],
+    "markers": {
+        "metas": ["color", "price"],
+        "documents": [
+            {
+                "ID": 7,
+                "url": "https://example.test/lyon/",
+                "post_title": "Lyon &amp; co",
+                "thumbnail": { "url": "https://example.test/lyon.jpg", "width": 150, "height": 150, "alt": "" },
+                "_geo": { "lat": 45.764, "lng": 4.8357 },
+                "metas": { "color": ["red", "blue"] }
+            },
+            { "ID": 8, "url": "https://example.test/nowhere/", "post_title": "Nowhere", "thumbnail": null, "_geo": null },
+            { "ID": 9, "url": "https://example.test/brest/", "post_title": "Brest", "thumbnail": null, "_geo": { "lat": 48.39, "lng": -4.5 }, "metas": { "price": 12 } }
+        ],
+        "expected": [
+            {
+                "id": 7,
+                "url": "https://example.test/lyon/",
+                "title": "Lyon & co",
+                "image": "https://example.test/lyon.jpg",
+                "lat": 45.764,
+                "lng": 4.8357,
+                "metas": { "color": ["red", "blue"], "price": "" }
+            },
+            {
+                "id": 9,
+                "url": "https://example.test/brest/",
+                "title": "Brest",
+                "image": "",
+                "lat": 48.39,
+                "lng": -4.5,
+                "metas": { "color": "", "price": "12" }
+            }
+        ]
+    }
+}

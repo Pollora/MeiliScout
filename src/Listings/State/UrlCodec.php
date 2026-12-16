@@ -20,6 +20,7 @@ use Pollora\MeiliScout\Listings\Definition\ListingDefinition;
  *   does and joined by a bare comma: a comma inside a value stays %2C. Terms
  *   by slug, written decoded (été rather than %c3%a9t%c3%a9).
  * - Range bounds rounded to the facet's decimals, without trailing zeros.
+ * - A map's area as {north},{east},{south},{west} (MapArea).
  * - The page in the path, as WordPress paginates (get_pagenum_link()).
  *
  * The query string is read raw: $_GET cannot tell a separating comma from an
@@ -36,9 +37,19 @@ final class UrlCodec
         $raw = self::parse($query);
         $values = [];
         $ranges = [];
+        $areas = [];
 
         foreach ($definition->facets as $facet) {
             $parts = $raw[$facet->param] ?? [];
+
+            if ($facet->isMap()) {
+                $area = $facet->filterOnMove ? MapArea::parse(implode(',', $parts)) : null;
+                if ($area !== null) {
+                    $areas[$facet->key] = $area;
+                }
+
+                continue;
+            }
 
             // A form without JavaScript sends a range's bounds apart
             if ($facet->type === FacetDefinition::RANGE && $parts === []) {
@@ -88,7 +99,7 @@ final class UrlCodec
         $search = trim(self::last($raw[$definition->searchParam] ?? []));
         $search = function_exists('mb_substr') ? mb_substr($search, 0, self::MAX_SEARCH) : substr($search, 0, self::MAX_SEARCH);
 
-        return new ListingState($values, $ranges, $sort, max(1, $page), $search);
+        return new ListingState($values, $ranges, $sort, max(1, $page), $search, $areas);
     }
 
     /**
@@ -100,6 +111,15 @@ final class UrlCodec
 
         foreach ($definition->facets as $facet) {
             if ($facet->inPath()) {
+                continue;
+            }
+
+            if ($facet->isMap()) {
+                $area = $state->areaOf($facet->key);
+                if ($area !== null) {
+                    $pairs[] = $facet->param.'='.MapArea::format($area);
+                }
+
                 continue;
             }
 
@@ -242,7 +262,7 @@ final class UrlCodec
             }
         }
 
-        return new ListingState($ordered, $state->ranges, $state->sort, $state->page, $state->search);
+        return new ListingState($ordered, $state->ranges, $state->sort, $state->page, $state->search, $state->areas);
     }
 
     /**

@@ -80,8 +80,8 @@ A **facet**:
 
 | Option | Default | |
 |---|---|---|
-| `source` | required | `taxonomy:<name>`; `meta:<key>` for an indexed meta key (Content › Meta keys); `author`: the posts' authors, by their slug in the URL (`?lead=lea-martin`, as author archives write it), by their name on the page; `date` (or `date:modified`): the **years** of the posts' date (published, or last modified), newest first, as `?year=2025,2024` |
-| `type` | `list` | `list`, `range` (numbers between two bounds) or `boolean` (one checkbox); ranges and booleans read a meta key |
+| `source` | required | `taxonomy:<name>`; `meta:<key>` for an indexed meta key (Content › Meta keys); `author`: the posts' authors, by their slug in the URL (`?lead=lea-martin`, as author archives write it), by their name on the page; `date` (or `date:modified`): the **years** of the posts' date (published, or last modified), newest first, as `?year=2025,2024`; `geo`: the posts' places, on a [map](#map) |
+| `type` | `list` | `list`, `range` (numbers between two bounds) or `boolean` (one checkbox); ranges and booleans read a meta key. `map` goes with the `geo` source, and is its default |
 | `logic` | `or` | How the values of a list combine: `or` (any of them: each value widens the results) or `and` (all of them: each value narrows them). In an `or` list with a selection, a value not selected shows what it adds (`+3`); in an `and` list, the results it would leave. In the editor: the Facet block's *Several values match* |
 | `hierarchy` | `tree` | A hierarchical taxonomy's terms are counted with their descendants and shown as a tree; `flat`: each term alone |
 | `label` | the taxonomy's name, else the key | The facet's title |
@@ -89,10 +89,11 @@ A **facet**:
 | `param` | the key | Its name in the URL. An `author` facet keyed `author` (a name WordPress reads) is named after its title (`?auteur=…`) |
 | `path` | none | A taxonomy list's values in the path rather than a parameter: its prefix, `'path' => 'type'` gives `/projects/type-refonte/` (`true`: its `param`). Needs a `route` ([URLs](#urls)) |
 | `display` | `list` | `chips`: a list's (or a yes/no's) values as pills, the same checkboxes underneath ([UI kit](#ui-kit)) |
-| `limit` | `0` | Past that many values shown, the others fold behind a *Show more* button (a selected value never folds; without JavaScript, all show). `0`: no limit |
+| `limit` | `0` | Past that many values shown, the others fold behind a *Show more* button (a selected value never folds; without JavaScript, all show). `0`: no limit. On a map: its markers at most, `0` for 1,000 |
 | `search` | `false` | A list's search field: typing narrows its values to the ones whose label holds the text, case and accents aside, in the browser (every value is in the page). Hidden without JavaScript, never sent with the form. For long lists: clients, brands, tags |
 | `decimals` | `0` | A range's precision |
 | `value` | `'1'` | The meta value a boolean facet counts as yes |
+| `filter_on_move` | `true` | Whether moving a [map](#map) filters on the area it shows. `false`: it only shows where the results are |
 
 Facets need the posts index in schema 5 (`wp meiliscout status`), which counts a term with its descendants: until a full indexation rebuilds it, listings are served without counts, with the `page` transport.
 
@@ -103,6 +104,49 @@ An `author` facet combines its values with `or` (a post has one author). Authors
 A `date` facet with `'type' => 'range'` is a **range of days** (`'source' => 'date'`, `'label' => 'Date'` by default): two date fields (*From*, *To*, within the first and last post dates), `?period=2025-03-01..2025-06-30` in the URL (either bound may be empty; a day that does not exist drops the range), the upper day included whole. It filters `post_date_ts` (the date read as UTC, as the index stores it); the filters' chips show the days in the site's date format. A listing's client transport needs template version 4.
 
 A `date` facet (list) is a list of years (`'label' => 'Year'` by default, `display` as boxes or chips) that combines with `or` (a post has one date); its clauses are the `date_query` builder's (`date_parts.post_date.year = 2025`), counted on the index like any list.
+
+### Map
+
+```php
+meiliscout_register_geo('store', 'location', public: true);
+
+meiliscout_register_listing('stores', [
+    'post_types' => ['store'],
+    'facets' => [
+        'type' => ['source' => 'taxonomy:store_type'],
+        'zone' => ['source' => 'geo', 'label' => 'Map'],
+    ],
+]);
+```
+
+The results' places on a [Leaflet](https://leafletjs.com) map, the near ones grouped. Moving or zooming it filters the results and the other facets' counts on the area it shows; the markers follow the other facets, not the area, so the places around stay in sight. The area is in the URL, `?zone=48.9,2.5,48.75,2` (north, east, south, west; a box may cross the antimeridian), and such a view is `noindex`. One step back in the browser leaves the area, however many times the map was moved.
+
+- **Before**: the places are declared `public` ([GEO.md](GEO.md)), which lets browsers read the coordinates of **every** type with a place, and a full indexation has written them. Until then the map is empty and the rest of the listing works; an address with an area shows no result.
+- A listing has one map. A post without a place is in the results until an area is asked for, never on the map.
+- The map shows at most 1,000 markers (`limit`); past that, the ones of the posts Meilisearch returns first.
+- Its code (about 50 KB compressed) and its stylesheet load only on a page with a map. Without JavaScript, the map is hidden and the rest works.
+- The wheel zooms the map once it has the focus (a click), so that the page scrolls over it.
+- `meiliscout_listing()` prints it above the results; `facet` prints it elsewhere, like any facet.
+
+**Tiles** come from OpenStreetMap's servers: no key, but each visitor's browser (their IP address) calls them, which your privacy policy should say, and their [usage policy](https://operations.osmfoundation.org/policies/tiles/) is not meant for heavy traffic. `meiliscout/listings/map_tiles` names another server, yours or a provider's:
+
+```php
+add_filter('meiliscout/listings/map_tiles', fn (array $tiles) => [
+    'url' => 'https://tiles.example.com/{z}/{x}/{y}.png',
+    'attribution' => '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    'maxZoom' => 18,
+]);
+```
+
+**Popups** show the post's image and title. `meiliscout:popup` hands over a popup's element before it opens, with its marker (`id`, `url`, `title`, `image`, `lat`, `lng`, and `metas`, the listing's `public_metas`); `meiliscout:map` hands over the Leaflet map ([Events](#events)):
+
+```js
+document.addEventListener( 'meiliscout:popup', ( { detail } ) => {
+	const phone = document.createElement( 'p' );
+	phone.textContent = detail.marker.metas.phone;
+	detail.popup.append( phone );
+} );
+```
 
 ### Cards
 
@@ -130,6 +174,7 @@ One state, one URL:
 - A list's values unique and sorted; terms by slug. A comma inside a value is written `%2C`.
 - Facets marked `path` go in the path, after the listing's first page and before its page, in the definition's order: `{prefix}-{a},{b}`.
 - A range is `min..max`, either side may be empty (`..5000`).
+- A map's area is `north,east,south,west`, in degrees, to five decimals.
 - The page in the path, as WordPress paginates.
 
 ```
@@ -194,7 +239,7 @@ Everything is text: bind it with `data-wp-text`, never as HTML. A card that need
 In the block editor, insert **Filterable listing**. It starts with a search, a facet and the apply button in a narrow column, and the total, the active filters, a **Post Template** and the core's **pagination** in a wide one: the core's blocks, styled and arranged as anywhere else.
 
 - **The block's settings**: the content types (the indexed ones), items per page, whether filters apply at once or with a button, whether results change in place or by loading the page, the sorts.
-- **Facet** blocks, anywhere inside the listing: what each one filters on (a taxonomy of the chosen types, the authors, or an indexed field), how its values combine, its title, how many values show before *Show more*, a search field in its values, its name in the URL. Their order in the document is the URL's order. Block supports (colors, typography, spacing, border) apply to each one.
+- **Facet** blocks, anywhere inside the listing: what each one filters on (a taxonomy of the chosen types, the authors, an indexed field, or their places, on a map), how its values combine, its title, how many values show before *Show more*, a search field in its values, its name in the URL. Their order in the document is the URL's order. Block supports (colors, typography, spacing, border) apply to each one.
 - **Listing part** blocks: Listing search, Listing sort, Listing total, Active filters, Apply filters, Reset filters.
 - A listing that cannot be served says why in the editor (an unindexed field, a reserved name...). A warning names the blocks of the Post Template that would make the results load the whole page (blocks that do not declare `interactivity.clientNavigation`).
 - The listing's definition is saved with the post (`save_post`, site editor templates included): the fragment and token endpoints, the public fields and Settings › Listings know it. A listing in a page or a post has it as its route; in a template, the current URL.
@@ -284,6 +329,8 @@ The listing's form sends DOM events, which bubble to the document; `event.detail
 |---|---|---|
 | `meiliscout:change` | `url`, `state` | A state is asked for: its counts and results are on their way |
 | `meiliscout:results` | `url`, `total` | Its results are in place |
+| `meiliscout:map` | `facet`, `map`, `leaflet` | A [map](#map) is drawn: its Leaflet map, and Leaflet |
+| `meiliscout:popup` | `facet`, `marker`, `popup` | A marker's popup is about to open: its element, to fill |
 
 ```js
 document.addEventListener( 'meiliscout:results', ( event ) => {
@@ -352,6 +399,9 @@ Turn the default look off (Settings › Listings › Default styles, or `meilisc
       label.meiliscout-sort (__label, __select)
       ul.meiliscout-active > li.meiliscout-active__item > button.meiliscout-active__remove
       a.meiliscout-listing__reset
+    fieldset.meiliscout-facet.meiliscout-facet--map[data-facet]  (hidden without JavaScript)
+      .meiliscout-map > .meiliscout-map__canvas   (--meiliscout-map-height)
+        .meiliscout-map__marker, .meiliscout-map__cluster, .meiliscout-map__popup (__image, __link)
     .meiliscout-listing__results              (the router region: role=region, named after its page, tabindex=-1; aria-busy while loading)
       ul.meiliscout-results > li.meiliscout-result > article.meiliscout-card (__title, __meta, __excerpt)
       p.meiliscout-results__empty
@@ -384,6 +434,7 @@ What a listing does for keyboard and screen reader users, without anything from 
 - **After a page link**, the link is gone with the region it was in: the focus moves to the results' region, named after its page (*Results, page 2 of 12*), which screen readers read out, and the page scrolls up to it when its top went past the screen's. The router's generic *Page loaded* is not announced.
 - **Active filters** are buttons named after what they remove (*Remove filter: Culture*); *Show more* says whether it is expanded (`aria-expanded`); the current page is `aria-current="page"`, the dots are hidden from screen readers.
 - A facet's search field is named after the facet (*Search in Sector*); values it leaves out are `hidden`, and *No value matches.* says when none is left.
+- **A map** is moved with the arrow keys and zoomed with `+` and `-`; its markers are named after their post, its groups after their number of results. What it shows is in the results too.
 - Values hidden because no post has them (count 0) are `hidden`, not merely invisible.
 
 A theme that restyles the listing keeps these as long as it keeps the markup; one that prints its own (developer mode) keeps them by printing the parts.
@@ -493,7 +544,7 @@ Another plugin: a `Pollora\MeiliScout\Listings\Language\LanguageAdapter` through
 
 ## Public fields
 
-Browsers search the posts index with a token, so while the module is on the index returns **public fields only** (its `displayedAttributes`): `ID`, `post_type`, `post_title`, `post_name`, `post_excerpt`, `post_parent`, `content_text`, `url`, `thumbnail`, `post_date`, `post_date_ts`, `terms`, `taxonomies`, `card`, and `metas.<key>` for the meta keys a listing declares in `public_metas`. A post's author, its other metas, its raw content are not returned to anyone. MeiliScout's own queries read nothing else.
+Browsers search the posts index with a token, so while the module is on the index returns **public fields only** (its `displayedAttributes`): `ID`, `post_type`, `post_title`, `post_name`, `post_excerpt`, `post_parent`, `content_text`, `url`, `thumbnail`, `post_date`, `post_date_ts`, `terms`, `taxonomies`, `card`, `_geo` when a type's places are `public`, and `metas.<key>` for the meta keys a listing declares in `public_metas`. A post's author, its other metas, its raw content are not returned to anyone. MeiliScout's own queries read nothing else.
 
 - `meiliscout/post/displayed_attributes` keeps the last word: the list is its default.
 - A changed list (a listing's `public_metas`, the module turned on or off) is a settings update of the index, no re-indexation, sent in the background by the next request (WP-Cron).
@@ -557,6 +608,7 @@ wp meiliscout check-listings --skip-http --format=json
 | `meiliscout/listings/twig` | The `Twig\Environment` of `twig:` cards (default: Timber's) |
 | `meiliscout/listings/load_styles` | Whether the default look is loaded (default: Settings › Listings › Default styles, on) |
 | `meiliscout/listings/theme_colors` | The default look's colors by token (`accent`, `accent-contrast`, `text`, `muted`, `background`, `border`): any CSS color |
+| `meiliscout/listings/map_tiles` | A map's tiles: `url`, `attribution`, `maxZoom` (default: OpenStreetMap's) |
 | `meiliscout/listings/seo_view` | A listing's `SeoView` (indexable, canonical, adjacent pages, the rule's fields), with its `ListingResult` |
 | `meiliscout/listings/seo_adapter` | The `Adapter` writing the view through the SEO plugin in use |
 | `meiliscout/listings/structured_data` | The structured data of an indexable view (`ItemList`, `FAQPage`, `BreadcrumbList`), `[]` for none |
@@ -569,7 +621,7 @@ wp meiliscout check-listings --skip-http --format=json
 ## Testing
 
 - `vendor/bin/pest tests/Unit/Listings`: definitions, the URL codec, the facets' plan, cards, against the shared cases of `tests/fixtures/listings`.
-- `npm run test:js`: the browser's codec, plan and cards against the same cases; `path-cases.json`: the paths read and written, and the values' links, by both halves.
+- `npm run test:js`: the browser's codec, plan and cards against the same cases; `path-cases.json`: the paths read and written, and the values' links, by both halves; `map-cases.json`: a map's area in the URL and the filter, its markers.
 - `composer test:integration` (on the demo site): the URL cases with WordPress's own functions, the builders on real terms, the cards' dates against `mysql2date()`; the parts, cards of every kind, Blade components and Twig functions (`ListingTemplatesTest`); the listing block, its saved definition, its regions and URLs, its fragment (`ListingBlocksTest`); SEO rules, their CSV and preview (`SeoRulesTest`); languages, with Polylang or WPML set up by the demo's `scripts/languages-polylang.php` or `languages-wpml.php` (`ListingLanguagesTest`); facets in the path over HTTP: canonical forms, 301, 404, a child page, links (`PathFacetsTest`); each SEO plugin's `<head>` over HTTP (`SeoPluginsTest`, the plugins turned on in the site's options in turn).
 - `composer test:integration` also runs `ListingFacetsTest` (author facets against MySQL, the search field), `ListingSitemapTest` (the views listed, each SEO plugin's sitemap index over HTTP) and `ListingChecksTest`: the demo listings' counts against MySQL in every language, their URLs over HTTP, and the checks a listing declared by the test trips.
 - `vendor/bin/pest tests/Unit/Listings/SeoPolicyTest.php tests/Unit/Listings/RuleKeyTest.php`: the indexing decision, the rules' variables and keys, the adapters' robots.

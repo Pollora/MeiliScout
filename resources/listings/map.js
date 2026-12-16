@@ -1,0 +1,253 @@
+/**
+ * A map facet's map: Leaflet, its markers clustered. Loaded by the listings'
+ * client (view.js) on a page that has one.
+ */
+import * as leaflet from 'leaflet';
+import { MarkerClusterGroup } from 'leaflet.markercluster';
+
+import { areaOfBounds, formatArea, parseArea } from './area';
+
+/** How close a map goes to show its markers: a street and its surroundings. */
+const CLOSEST_FIT = 14;
+
+const FIT_PADDING = [ 32, 32 ];
+
+/** An area read back from the URL is rounded: it would not quite fit the zoom it came from. */
+const ROUNDING_MARGIN = -0.02;
+
+/** Moves in a row (a drag then a zoom) filter once. */
+const MOVE_DELAY = 300;
+
+const MARKER_SIZE = 28;
+
+/** Above the pin, which stands on its place. */
+const POPUP_OFFSET = [ 0, -MARKER_SIZE ];
+
+const CLUSTER_SIZE = 40;
+
+const icon = ( name, size, html ) =>
+	leaflet.divIcon( {
+		className: `meiliscout-map__${ name }`,
+		iconSize: [ size, size ],
+		html,
+	} );
+
+const element = ( tag, className, properties = {} ) =>
+	Object.assign( document.createElement( tag ), {
+		className,
+		...properties,
+	} );
+
+/**
+ * A marker's popup: its post's image and title, text only.
+ *
+ * @param {Object} marker
+ * @return {HTMLElement} The popup's content.
+ */
+const popupContent = ( marker ) => {
+	const popup = element( 'div', 'meiliscout-map__popup' );
+	if ( marker.image ) {
+		popup.append(
+			element( 'img', 'meiliscout-map__image', {
+				src: marker.image,
+				alt: '',
+			} )
+		);
+	}
+	popup.append(
+		element( 'a', 'meiliscout-map__link', {
+			href: marker.url,
+			textContent: marker.title,
+		} )
+	);
+	return popup;
+};
+
+/**
+ * @param {HTMLElement}   container
+ * @param {Object}        options
+ * @param {Object}        options.tiles        url, attribution, maxZoom (MapTiles).
+ * @param {Object}        options.labels       zoomIn, zoomOut, close.
+ * @param {Function}      options.clusterLabel A number of posts, as text.
+ * @param {Function|null} options.onMove       Told the area the visitor moved the map to; null: the map does not filter.
+ * @param {Function}      options.onPopup      Told a marker and its popup's content, before it opens.
+ * @return {{instance: Object, update: Function, remove: Function}} The map.
+ */
+export function createMap(
+	container,
+	{ tiles, labels, clusterLabel, onMove, onPopup }
+) {
+	const canvas = element( 'div', 'meiliscout-map__canvas' );
+	container.append( canvas );
+
+	const map = leaflet.map( canvas, {
+		zoomControl: false,
+		// The page scrolls over the map until the visitor uses it
+		scrollWheelZoom: false,
+		trackResize: false,
+	} );
+	leaflet.control
+		.zoom( { zoomInTitle: labels.zoomIn, zoomOutTitle: labels.zoomOut } )
+		.addTo( map );
+	leaflet.tileLayer( tiles.url, tiles ).addTo( map );
+	map.on( 'focus', () => map.scrollWheelZoom.enable() );
+	map.on( 'blur', () => map.scrollWheelZoom.disable() );
+
+	const clusters = new MarkerClusterGroup( {
+		showCoverageOnHover: false,
+		clusterLabel: ( cluster ) => clusterLabel( cluster.getChildCount() ),
+		iconCreateFunction: ( cluster ) =>
+			icon(
+				'cluster',
+				CLUSTER_SIZE,
+				`<span>${ cluster.getChildCount() }</span>`
+			),
+	} ).addTo( map );
+
+	// Moves of ours, and the one a popup opening near an edge makes, do not filter
+	let quiet = false;
+	let timer = null;
+	const quietly = ( move ) => {
+		quiet = true;
+		move();
+		quiet = false;
+	};
+
+	let shownMarkers = '';
+	let shownArea = '';
+	let movedTo = '';
+	let sized = false;
+	let placed = false;
+
+	const fit = () => {
+		if ( ! sized ) {
+			return;
+		}
+		const area = parseArea( shownArea );
+		quietly( () => {
+			if ( area ) {
+				const { north, east, south, west } = area;
+				map.fitBounds(
+					leaflet
+						.latLngBounds(
+							[ south, west ],
+							[ north, east < west ? east + 360 : east ]
+						)
+						.pad( ROUNDING_MARGIN ),
+					{ animate: false }
+				);
+			} else if ( clusters.getLayers().length ) {
+				map.fitBounds( clusters.getBounds(), {
+					animate: false,
+					maxZoom: CLOSEST_FIT,
+					padding: FIT_PADDING,
+				} );
+			} else if ( ! placed ) {
+				map.fitWorld( { animate: false } );
+			}
+			placed = true;
+		} );
+	};
+
+	map.on( 'autopanstart', () => {
+		quiet = true;
+	} );
+	map.on( 'moveend', () => {
+		if ( quiet || ! onMove ) {
+			quiet = false;
+			return;
+		}
+		clearTimeout( timer );
+		timer = setTimeout( () => {
+			const bounds = map.getBounds();
+			movedTo = formatArea(
+				areaOfBounds( {
+					north: bounds.getNorth(),
+					east: bounds.getEast(),
+					south: bounds.getSouth(),
+					west: bounds.getWest(),
+				} )
+			);
+			onMove( movedTo );
+		}, MOVE_DELAY );
+	} );
+
+	// Hidden at first (a closed panel, a tab), it has no size to fit
+	const observer = new window.ResizeObserver( ( [ { contentRect } ] ) => {
+		if ( ! contentRect.width || ! contentRect.height ) {
+			return;
+		}
+		if ( sized ) {
+			quietly( () => map.invalidateSize( { animate: false } ) );
+			return;
+		}
+		sized = true;
+		map.invalidateSize( { animate: false } );
+		fit();
+	} );
+	observer.observe( canvas );
+
+	const layerOf = ( marker ) =>
+		leaflet
+			.marker( [ marker.lat, marker.lng ], {
+				icon: icon( 'marker', MARKER_SIZE, '' ),
+				title: marker.title,
+				autoPanOnFocus: false,
+			} )
+			.bindPopup(
+				() => {
+					const popup = popupContent( marker );
+					onPopup( marker, popup );
+					return popup;
+				},
+				{ offset: POPUP_OFFSET }
+			);
+
+	map.on( 'popupopen', ( { popup } ) => {
+		popup
+			.getElement()
+			.querySelector( '.leaflet-popup-close-button' )
+			?.setAttribute( 'aria-label', labels.close );
+	} );
+
+	return {
+		instance: map,
+
+		/**
+		 * Shows a state: its markers, and its area, or else where its markers are.
+		 *
+		 * @param {Object[]} markers
+		 * @param {string}   area    '' without one.
+		 */
+		update( markers, area ) {
+			const key = JSON.stringify( markers );
+			const otherMarkers = key !== shownMarkers;
+			const otherArea = area !== shownArea;
+
+			if ( otherMarkers ) {
+				shownMarkers = key;
+				clusters.clearLayers();
+				clusters.addLayers( markers.map( layerOf ) );
+			}
+			if ( otherArea ) {
+				shownArea = area;
+				// Where the visitor moved it: there already
+				if ( area === '' || area !== movedTo ) {
+					movedTo = '';
+					fit();
+				}
+			} else if ( otherMarkers && area === '' && movedTo === '' ) {
+				fit();
+			}
+		},
+
+		remove() {
+			clearTimeout( timer );
+			observer.disconnect();
+			map.remove();
+			canvas.remove();
+		},
+	};
+}
+
+export { leaflet };

@@ -82,4 +82,4 @@ There is no answer from the database: a page that must show something while Meil
 
 ## What is left to the theme
 
-The map itself (Leaflet, Google Maps...), the visitor's position (the browser's, or one guessed from their address), and the listings: their facets and sorts do not offer distance yet.
+The visitor's position (the browser's, or one guessed from their address), and in the listings, a radius around it and a sort by distance. A listing's results show on a map, and filter on its area, with a [map facet](LISTINGS.md#map); outside of the listings, the map itself is the theme's.

@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Pollora\MeiliScout\Listings\Query;
 
+use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Listings\Definition\FacetDefinition;
 use Pollora\MeiliScout\Listings\Definition\ListingDefinition;
 use Pollora\MeiliScout\Listings\Language\Languages;
 use Pollora\MeiliScout\Listings\Render\Hits;
+use Pollora\MeiliScout\Listings\Render\Markers;
 use Pollora\MeiliScout\Listings\State\ListingState;
 use Pollora\MeiliScout\Query\Builders\OrderBuilder;
 use Pollora\MeiliScout\Query\MeiliQueryBuilder;
+use Pollora\MeiliScout\Query\UnsupportedQuery;
 use Pollora\MeiliScout\Services\IndexNames;
 
 /**
@@ -91,7 +94,7 @@ final class FacetPlan
         $first = ['indexUid' => $index, 'facets' => [], 'limit' => 0];
         $searches = [];
 
-        foreach ($definition->facets as $facet) {
+        foreach (self::counted($definition) as $facet) {
             $active = isset($clauses[$facet->key]);
 
             if (! $active || ! $facet->isDisjunctive()) {
@@ -116,6 +119,34 @@ final class FacetPlan
         $first = self::search($index, $base, $clauses, null, $state) + $first;
 
         return [$first, ...$searches, ...$added];
+    }
+
+    /**
+     * The search of a map's markers: the posts with a place every other facet
+     * keeps, whatever area the map shows (the posts around stay on it). None
+     * until a full indexation wrote the places.
+     *
+     * @param  string|null  $base  The base filter, null when a tenant token adds it
+     * @param  array<string, array<string, string>>  $known  Clauses already written, by facet and value
+     * @return list<array<string, mixed>>
+     */
+    public static function markers(ListingDefinition $definition, ListingState $state, ?string $base, array $known = []): array
+    {
+        $map = $definition->map();
+
+        if (! $map instanceof FacetDefinition || ! GeoSources::indexedFor($definition->postTypes)) {
+            return [];
+        }
+
+        $search = self::search(IndexNames::active('posts'), $base, self::clauses($definition, $state, $known), $map->key, $state);
+        $search['filter'] = implode(' AND ', array_filter([$search['filter'] ?? '', FacetClauses::placed()]));
+
+        return [$search + ['limit' => self::markersLimit($map), 'attributesToRetrieve' => Markers::fields($definition)]];
+    }
+
+    public static function markersLimit(FacetDefinition $map): int
+    {
+        return $map->limit > 0 ? $map->limit : Markers::LIMIT;
     }
 
     /**
@@ -150,9 +181,19 @@ final class FacetPlan
         return [
             'indexUid' => IndexNames::active('posts'),
             'filter' => $base,
-            'facets' => array_map(fn (FacetDefinition $facet): string => $facet->countField(), $definition->facets),
+            'facets' => array_map(fn (FacetDefinition $facet): string => $facet->countField(), self::counted($definition)),
             'limit' => 0,
         ];
+    }
+
+    /**
+     * The facets with values or bounds to count: a map has none.
+     *
+     * @return list<FacetDefinition>
+     */
+    private static function counted(ListingDefinition $definition): array
+    {
+        return array_values(array_filter($definition->facets, static fn (FacetDefinition $facet): bool => ! $facet->isMap()));
     }
 
     /**
@@ -164,6 +205,10 @@ final class FacetPlan
         $clauses = [];
 
         foreach ($definition->facets as $facet) {
+            if ($state->areaOf($facet->key) !== null && ! GeoSources::indexedFor($definition->postTypes)) {
+                throw new UnsupportedQuery('geo_not_indexed');
+            }
+
             $clause = FacetClauses::clause($facet, $state, $known[$facet->key] ?? null);
 
             if ($clause !== null) {

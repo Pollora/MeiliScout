@@ -24,7 +24,9 @@
         "@wordpress/element": "^6.0.0",
         "@wordpress/hooks": "^4.57.0",
         "@wordpress/i18n": "^6.30.0",
-        "@wordpress/url": "^4.0.0"
+        "@wordpress/url": "^4.0.0",
+        "leaflet": "^1.9.4",
+        "leaflet.markercluster": "^2.0.0"
     },
     "devDependencies": {
         "@wordpress/scripts": "^37.0.0",

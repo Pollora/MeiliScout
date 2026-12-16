@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Pollora\MeiliScout\Listings\Query;
 
+use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Listings\Definition\FacetDefinition;
 use Pollora\MeiliScout\Listings\Definition\ListingDefinition;
 use Pollora\MeiliScout\Listings\Render\Hits;
+use Pollora\MeiliScout\Listings\Render\Markers;
 use Pollora\MeiliScout\Query\UnsupportedQuery;
 use Pollora\MeiliScout\Services\IndexNames;
 
@@ -21,7 +23,7 @@ use Pollora\MeiliScout\Services\IndexNames;
  */
 final class PlanTemplate
 {
-    public const int VERSION = 4;
+    public const int VERSION = 5;
 
     /**
      * @param  array<string, list<array{value: string, id: string, label: string, depth: int, parent: string}>>  $values  Each facet's values
@@ -55,6 +57,15 @@ final class PlanTemplate
                     $entry['bounds'] = FacetClauses::bounds($facet);
                     $stats = $universe['facetStats'][$facet->countField()] ?? null;
                     $entry['limits'] = $stats === null ? null : ['min' => (float) $stats['min'], 'max' => (float) $stats['max']];
+                }
+
+                if ($facet->isMap()) {
+                    $entry['filterOnMove'] = $facet->filterOnMove;
+                    $entry['limit'] = FacetPlan::markersLimit($facet);
+                    $entry['area'] = FacetClauses::areaTemplate();
+                    // Null: no place in the index yet, the client asks for no marker
+                    $entry['placed'] = GeoSources::indexedFor($definition->postTypes) ? FacetClauses::placed() : null;
+                    $entry['fields'] = Markers::fields($definition);
                 }
 
                 foreach ($values[$facet->key] ?? [] as $value) {

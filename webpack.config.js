@@ -16,6 +16,12 @@ module.exports = [
 			// The listings' blocks in the editor, and their default look (build/listings/style.css)
 			'listings/editor': path.resolve(__dirname, 'resources/listings/editor/index.js'),
 			'listings/style': path.resolve(__dirname, 'resources/listings/front.css'),
+			// Not listings/map: the maps' code, which the listings' client loads, has that name
+			'listings/map-style': [
+				'leaflet/dist/leaflet.css',
+				'leaflet.markercluster/dist/MarkerCluster.Default.css',
+				path.resolve(__dirname, 'resources/listings/map.css'),
+			],
 			// The search fields with suggestions' default look
 			'suggest/style': path.resolve(__dirname, 'resources/suggest/front.css'),
 		},
@@ -33,6 +39,11 @@ module.exports = [
 		output: {
 			...moduleConfig.output,
 			path: path.resolve(__dirname, 'build'),
+		},
+		optimization: {
+			...moduleConfig.optimization,
+			// Leaflet stays in listings/map.js, rather than in a chunk named after a number
+			splitChunks: false,
 		},
 	},
 ];

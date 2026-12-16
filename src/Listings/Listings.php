@@ -6,6 +6,7 @@ namespace Pollora\MeiliScout\Listings;
 
 use Pollora\MeiliScout\Config\Settings;
 use Pollora\MeiliScout\Listings\Definition\DefinitionRegistry;
+use Pollora\MeiliScout\Listings\Definition\FacetDefinition;
 use Pollora\MeiliScout\Listings\Definition\InvalidListing;
 use Pollora\MeiliScout\Listings\Definition\ListingDefinition;
 use Pollora\MeiliScout\Listings\Language\Languages;
@@ -36,6 +37,11 @@ final class Listings
      * The default look's stylesheet (build/listings/style.css).
      */
     public const string STYLE = 'meiliscout-listings';
+
+    /**
+     * The maps' stylesheet (build/listings/map-style.css): Leaflet's and the markers'.
+     */
+    public const string MAP_STYLE = 'meiliscout-listings-map';
 
     /**
      * The elements the UI kit declares its tokens on (resources/listings/ui/tokens.css).
@@ -94,6 +100,10 @@ final class Listings
         $style = is_file($style) ? require $style : ['version' => false];
         wp_register_style(self::STYLE, plugins_url('build/listings/style.css', dirname(__DIR__)), [], $style['version'] ?? false);
         wp_add_inline_style(self::STYLE, self::themeColors());
+
+        $mapStyle = dirname(__DIR__, 2).'/build/listings/map-style.asset.php';
+        $mapStyle = is_file($mapStyle) ? require $mapStyle : ['version' => false];
+        wp_register_style(self::MAP_STYLE, plugins_url('build/listings/map-style.css', dirname(__DIR__)), [], $mapStyle['version'] ?? false);
 
         $asset = dirname(__DIR__, 2).'/build/listings/view.asset.php';
         $asset = is_file($asset) ? require $asset : ['dependencies' => [], 'version' => false];
@@ -165,6 +175,10 @@ final class Listings
         Store::add($result, $base);
         wp_enqueue_script_module(self::MODULE);
         self::enqueueStyle();
+        // A map does not draw without it: loaded even when the default look is off
+        if ($definition->map() instanceof FacetDefinition) {
+            wp_enqueue_style(self::MAP_STYLE);
+        }
         self::$results[$id] = [$result, $base];
 
         // Its state is printed by wp_footer(): a template without it does not hydrate

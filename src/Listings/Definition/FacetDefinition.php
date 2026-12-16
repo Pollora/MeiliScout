@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pollora\MeiliScout\Listings\Definition;
 
+use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Listings\Language\Languages;
 
 /**
@@ -18,15 +19,18 @@ final class FacetDefinition
 
     public const string BOOLEAN = 'boolean';
 
+    public const string MAP = 'map';
+
     /**
-     * @param  'taxonomy'|'meta'|'author'|'date'  $source  A date facet reads post_date or post_modified ($name)
-     * @param  'list'|'range'|'boolean'  $type
+     * @param  'taxonomy'|'meta'|'author'|'date'|'geo'  $source  A date facet reads post_date or post_modified ($name)
+     * @param  'list'|'range'|'boolean'|'map'  $type
      * @param  'or'|'and'  $logic  How the values of a list combine
      * @param  array<string, string>  $labels  Meta values' labels, by value
      * @param  string|null  $path  Its prefix in the URL's path ({prefix}-{a},{b}), null when it is a parameter
      * @param  array<string, string>  $paths  Its prefix by language, when they differ (fr => type, en => kind)
      * @param  bool  $search  A field narrowing its values by their label (a list)
      * @param  'list'|'chips'  $display  Its values as boxes in a list, or as pills
+     * @param  bool  $filterOnMove  A map keeps the posts of the area it shows once moved
      */
     public function __construct(
         public readonly string $key,
@@ -45,6 +49,7 @@ final class FacetDefinition
         public readonly array $paths = [],
         public readonly bool $search = false,
         public readonly string $display = 'list',
+        public readonly bool $filterOnMove = true,
     ) {}
 
     /**
@@ -95,6 +100,14 @@ final class FacetDefinition
     }
 
     /**
+     * It shows the posts' places, and filters on an area: it has no values to count.
+     */
+    public function isMap(): bool
+    {
+        return $this->type === self::MAP;
+    }
+
+    /**
      * Its bounds are dates (a day each): a range on the post date.
      */
     public function isDateRange(): bool
@@ -129,6 +142,10 @@ final class FacetDefinition
         if ($this->isDate()) {
             // A range compares the timestamps (the date read as UTC), a list counts the years
             return $this->type === self::RANGE ? "{$this->name}_ts" : "date_parts.{$this->name}.year";
+        }
+
+        if ($this->isMap()) {
+            return GeoSources::FIELD;
         }
 
         return "metas.{$this->name}";

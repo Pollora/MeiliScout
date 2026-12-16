@@ -24,7 +24,7 @@ describe( 'path cases', () => {
 	test.each( read.map( ( c ) => [ c.name, c ] ) )( '%s', ( name, c ) => {
 		const state = parseUrl( template, c.path, c.query, base );
 
-		expect( state ).toEqual( c.state );
+		expect( state ).toEqual( { areas: {}, ...c.state } );
 		expect( url( template, state, base ) ).toBe( c.url );
 
 		// The canonical form is a fixed point
@@ -36,7 +36,7 @@ describe( 'path cases', () => {
 				canonical.search.replace( /^\?/, '' ),
 				base
 			)
-		).toEqual( c.state );
+		).toEqual( { areas: {}, ...c.state } );
 	} );
 
 	test.each( others.map( ( c ) => [ c.name, c ] ) )(

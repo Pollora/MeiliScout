@@ -51,8 +51,14 @@ final class Renderer
         self::$forms[$definition->id] = true;
 
         $fields = ($args['search'] ?? true) ? self::search($result) : '';
+        $map = '';
         foreach ($definition->facets as $facet) {
-            $fields .= self::facet($facet, $result);
+            // Too narrow a column for a map: it goes above the results
+            if ($facet->isMap()) {
+                $map = self::facet($facet, $result);
+            } else {
+                $fields .= self::facet($facet, $result);
+            }
         }
 
         $footer = self::apply($result).sprintf(
@@ -69,6 +75,7 @@ final class Renderer
             self::form($result, $base, self::panel($id.'-panel', __('Filters', 'meiliscout'), $fields, $footer, 0, true)),
             // Above the results, in their column, not the filters': the sort is of the form by its form attribute, its change heard here
             '<div class="meiliscout-listing__toolbar" data-wp-on--change="actions.change">'.self::total().self::sort($result).self::active().self::resetLink($base).'</div>'
+                .$map
                 .self::region($result),
             self::pagination(),
             self::intro($result, $base),
@@ -378,7 +385,11 @@ final class Renderer
 
     private static function facet(FacetDefinition $facet, ListingResult $result): string
     {
-        return $facet->type === FacetDefinition::RANGE ? self::range($facet, $result) : self::list($facet, $result);
+        return match ($facet->type) {
+            FacetDefinition::RANGE => self::range($facet, $result),
+            FacetDefinition::MAP => self::map($facet, $result),
+            default => self::list($facet, $result),
+        };
     }
 
     private static function list(FacetDefinition $facet, ListingResult $result): string
@@ -451,6 +462,27 @@ final class Renderer
             esc_html($facet->label),
             $input('min', $facet->isDateRange() ? __('From', 'meiliscout') : __('Min', 'meiliscout')),
             $input('max', $facet->isDateRange() ? __('To', 'meiliscout') : __('Max', 'meiliscout'))
+        );
+    }
+
+    /**
+     * The map, which the client draws: hidden without JavaScript. Its area is
+     * a field of the form, as every facet's choice.
+     */
+    private static function map(FacetDefinition $facet, ListingResult $result): string
+    {
+        $area = $facet->filterOnMove ? sprintf(
+            '<input type="hidden" name="%s" form="%s" data-meiliscout-area data-wp-bind--value="state.mapArea">',
+            esc_attr($facet->param),
+            esc_attr(self::formId($result->definition))
+        ) : '';
+
+        return sprintf(
+            '<fieldset class="meiliscout-facet meiliscout-facet--map" data-facet="%1$s" data-wp-context="%2$s" hidden data-wp-bind--hidden="state.mapHidden"><legend class="meiliscout-facet__title">%3$s</legend>%4$s<div class="meiliscout-map" data-wp-init="callbacks.map" data-wp-watch="callbacks.updateMap"></div></fieldset>',
+            esc_attr($facet->key),
+            esc_attr((string) wp_json_encode(['facet' => $facet->key])),
+            esc_html($facet->label),
+            $area
         );
     }
 

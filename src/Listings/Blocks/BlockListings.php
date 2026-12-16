@@ -6,6 +6,7 @@ namespace Pollora\MeiliScout\Listings\Blocks;
 
 use Pollora\MeiliScout\Config\Settings;
 use Pollora\MeiliScout\Fields\FieldRegistry;
+use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Listings\Definition\DefinitionRegistry;
 use Pollora\MeiliScout\Listings\Definition\InvalidListing;
 use Pollora\MeiliScout\Listings\Definition\ListingDefinition;
@@ -153,6 +154,8 @@ final class BlockListings
             'metaKeys' => $metaKeys,
             // What each key is called (ACF, Meta Box, WooCommerce, meiliscout_register_meta_field()); the key when unnamed
             'metaLabels' => array_combine($metaKeys, array_map(FieldRegistry::label(...), $metaKeys)),
+            // The types whose posts have a place: the ones a map shows
+            'geoPostTypes' => array_keys(GeoSources::all()),
         ]);
     }
 

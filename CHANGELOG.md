@@ -17,6 +17,11 @@
 - The `meiliscout_geo` query var keeps the posts within a radius of a point (`lat`, `lng`, `radius` in metres) and/or inside a box (`bounds`: a map's visible area); `'orderby' => 'distance'` puts the nearest first. Each post comes with its distance (`$post->distance`, `$query->meiliscout['distances']`). A geo query asks for Meilisearch on its own.
 - A geo query Meilisearch does not answer (down, `geo_not_indexed`, `use_meilisearch => false`, an argument that is no area) returns no post, never every post; `$query->meiliscout['geo_unserved']` says why.
 
+### Listings
+
+- New facet: a **map** (`'zone' => ['source' => 'geo']`, *Place, on a map* in the editor's Facet block) for post types whose places are declared `public` with `meiliscout_register_geo()`. Moving it filters the results and the other facets' counts on the area it shows (`filter_on_move => false`: it only shows them), and the area is in the URL (`?zone=north,east,south,west`, `noindex`). Leaflet and its groups of markers load only on a page with a map; the tiles are OpenStreetMap's, or the ones of the `meiliscout/listings/map_tiles` filter. New DOM events: `meiliscout:map`, `meiliscout:popup`. Places need a full indexation. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- The client's template is version 5: pages a full-page cache kept from before work by loading the page, until it is purged.
+
 ### Documentation
 
 - The README and the docs lead with the benefit (instant, relevant search, powered by Meilisearch) and present the exact-or-MySQL behaviour as the safety net that keeps your theme working. "Faithfully" becomes "exactly", and the search weights are described by what they do: you decide what ranks first.

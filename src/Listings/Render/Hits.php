@@ -60,12 +60,6 @@ final class Hits
             }
         }
 
-        $values = [];
-        foreach ($metas as $key) {
-            $value = $document['metas'][$key] ?? '';
-            $values[$key] = is_array($value) ? array_map([self::class, 'scalar'], array_values($value)) : self::scalar($value);
-        }
-
         $postDate = (string) ($document['post_date'] ?? '');
 
         return [
@@ -77,8 +71,32 @@ final class Hits
             'dateLabel' => $postDate === '' ? '' : self::formatDate($date, $postDate),
             'type' => (string) ($document['post_type'] ?? ''),
             'terms' => (object) $terms,
-            'metas' => (object) $values,
+            'metas' => (object) self::metas($document, $metas),
         ];
+    }
+
+    /**
+     * A document's public metas, as text.
+     *
+     * @param  array<string, mixed>  $document
+     * @param  list<string>  $keys
+     * @return array<string, string|list<string>>
+     */
+    public static function metas(array $document, array $keys): array
+    {
+        $values = [];
+
+        foreach ($keys as $key) {
+            $value = $document['metas'][$key] ?? '';
+            $values[$key] = is_array($value) ? array_map(self::scalar(...), array_values($value)) : self::scalar($value);
+        }
+
+        return $values;
+    }
+
+    public static function text(mixed $value): string
+    {
+        return html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     /**
@@ -171,11 +189,6 @@ final class Hits
         }
 
         return ['th', 'st', 'nd', 'rd'][$day % 10] ?? 'th';
-    }
-
-    private static function text(mixed $value): string
-    {
-        return html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     private static function scalar(mixed $value): string
