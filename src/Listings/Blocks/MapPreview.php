@@ -67,8 +67,8 @@ final class MapPreview
 
         try {
             $results = $client->multiSearch(array_map(ListingQuery::searchQuery(...), $searches))['results'] ?? [];
-        } catch (\Throwable $e) {
-            error_log('MeiliScout: could not preview the map of a listing: '.$e->getMessage());
+        } catch (\Throwable $throwable) {
+            error_log('MeiliScout: could not preview the map of a listing: '.$throwable->getMessage());
 
             return [];
         }

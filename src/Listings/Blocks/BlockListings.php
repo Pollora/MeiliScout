@@ -189,21 +189,6 @@ final class BlockListings
     }
 
     /**
-     * A listing block as edited, as its definition's arguments.
-     *
-     * @return array<string, mixed>
-     */
-    private static function edited(\WP_REST_Request $request): array
-    {
-        $facets = array_map(
-            fn ($attributes): array => ['blockName' => BlockDefinitionReader::FACET, 'attrs' => (array) $attributes, 'innerBlocks' => []],
-            array_values((array) $request->get_param('facets'))
-        );
-
-        return BlockDefinitionReader::read(['blockName' => BlockDefinitionReader::LISTING, 'attrs' => (array) $request->get_param('attributes'), 'innerBlocks' => $facets]);
-    }
-
-    /**
      * The listing blocks saved with their posts.
      */
     public static function declareSaved(): void
@@ -469,6 +454,21 @@ final class BlockListings
         }
 
         return null;
+    }
+
+    /**
+     * A listing block as edited, as its definition's arguments.
+     *
+     * @return array<string, mixed>
+     */
+    private static function edited(\WP_REST_Request $request): array
+    {
+        $facets = array_map(
+            fn ($attributes): array => ['blockName' => BlockDefinitionReader::FACET, 'attrs' => (array) $attributes, 'innerBlocks' => []],
+            array_values((array) $request->get_param('facets'))
+        );
+
+        return BlockDefinitionReader::read(['blockName' => BlockDefinitionReader::LISTING, 'attrs' => (array) $request->get_param('attributes'), 'innerBlocks' => $facets]);
     }
 
     /**
