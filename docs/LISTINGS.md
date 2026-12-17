@@ -119,7 +119,7 @@ meiliscout_register_listing('stores', [
 ]);
 ```
 
-The results' places on a [Leaflet](https://leafletjs.com) map, the near ones grouped. Moving or zooming it filters the results and the other facets' counts on the area it shows; the markers follow the other facets, not the area, so the places around stay in sight. The area is in the URL, `?zone=48.9,2.5,48.75,2` (north, east, south, west; a box may cross the antimeridian), and such a view is `noindex`. One step back in the browser leaves the area, however many times the map was moved.
+The results' places on a [Leaflet](https://leafletjs.com) map, the near ones grouped. Moving or zooming it filters the results and the other facets' counts on the area it shows; the markers follow the other facets, not the area, so the places around stay in sight. The area is in the URL, `?zone=48.9,2.5,48.75,2` (north, east, south, west; a box may cross the antimeridian), and such a view is `noindex`. One step back in the browser leaves the area, however many times the map was moved. With `apply: button`, moving the map or ticking a value only changes the counts: the results and the markers wait for the button.
 
 - **Before**: the places are declared `public` ([GEO.md](GEO.md)), which lets browsers read the coordinates of **every** type with a place, and a full indexation has written them. Until then the map is empty and the rest of the listing works; an address with an area shows no result.
 - A listing has one map. A post without a place is in the results until an area is asked for, never on the map.

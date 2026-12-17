@@ -350,10 +350,11 @@ const { state, actions } = store( NAMESPACE, {
 			controllers.set( id, controller );
 
 			try {
-				const counted = yield countFacets(
-					listing,
-					next,
-					controller.signal
+				// A map's markers are results: they wait for the button too
+				const searches = counts( listing.template, next );
+				const counted = read(
+					searches,
+					yield multiSearch( listing, searches, controller.signal )
 				);
 				if ( ! controller.signal.aborted ) {
 					applyCounts( listing, next, counted, false );
@@ -1161,7 +1162,8 @@ function applyCounts( listing, next, counted, total = true ) {
 	for ( const facet of listing.template.facets ) {
 		const entry = listing.facets[ facet.key ];
 		if ( facet.type === 'map' ) {
-			entry.markers = counted.markers;
+			// Not on a preview
+			entry.markers = counted.markers ?? entry.markers;
 			continue;
 		}
 		entry.stats = counted.stats[ facet.field ] || null;
