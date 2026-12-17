@@ -128,7 +128,7 @@ The results' places on a [Leaflet](https://leafletjs.com) map, the near ones gro
 - The wheel zooms the map once it has the focus (a click), so that the page scrolls over it.
 - `meiliscout_listing()` prints it above the results; `facet` prints it elsewhere, like any facet.
 
-**Tiles** come from OpenStreetMap's servers: no key, but each visitor's browser (their IP address) calls them, which your privacy policy should say, and their [usage policy](https://operations.osmfoundation.org/policies/tiles/) is not meant for heavy traffic. `meiliscout/listings/map_tiles` names another server, yours or a provider's:
+**Tiles** come from OpenStreetMap's servers: no key, but each visitor's browser (their IP address) calls them, naming your site (its address without the page, which they require), which your privacy policy should say, and their [usage policy](https://operations.osmfoundation.org/policies/tiles/) is not meant for heavy traffic. `meiliscout/listings/map_tiles` names another server, yours or a provider's:
 
 ```php
 add_filter('meiliscout/listings/map_tiles', fn (array $tiles) => [

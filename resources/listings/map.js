@@ -18,6 +18,9 @@ const ROUNDING_MARGIN = -0.02;
 /** Moves in a row (a drag then a zoom) filter once. */
 const MOVE_DELAY = 300;
 
+/** OpenStreetMap refuses the tiles asked for without the site they are for. */
+const REFERRER_POLICY = 'strict-origin-when-cross-origin';
+
 const MARKER_SIZE = 28;
 
 /** Above the pin, which stands on its place. */
@@ -92,7 +95,12 @@ export function createMap(
 	leaflet.control
 		.zoom( { zoomInTitle: labels.zoomIn, zoomOutTitle: labels.zoomOut } )
 		.addTo( map );
-	leaflet.tileLayer( tiles.url, tiles ).addTo( map );
+	leaflet
+		.tileLayer( tiles.url, {
+			...tiles,
+			referrerPolicy: REFERRER_POLICY,
+		} )
+		.addTo( map );
 	map.on( 'focus', () => map.scrollWheelZoom.enable() );
 	map.on( 'blur', () => map.scrollWheelZoom.disable() );
 
