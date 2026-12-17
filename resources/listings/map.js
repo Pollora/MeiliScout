@@ -23,6 +23,9 @@ const MARKER_SIZE = 28;
 /** Above the pin, which stands on its place. */
 const POPUP_OFFSET = [ 0, -MARKER_SIZE ];
 
+/** An open popup stays under the zoom buttons, which would cover it. */
+const POPUP_MARGIN = [ 5, 90 ];
+
 const CLUSTER_SIZE = 40;
 
 const icon = ( name, size, html ) =>
@@ -200,7 +203,10 @@ export function createMap(
 					onPopup( marker, popup );
 					return popup;
 				},
-				{ offset: POPUP_OFFSET }
+				{
+					offset: POPUP_OFFSET,
+					autoPanPaddingTopLeft: POPUP_MARGIN,
+				}
 			);
 
 	map.on( 'popupopen', ( { popup } ) => {
