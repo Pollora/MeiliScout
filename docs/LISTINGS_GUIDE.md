@@ -23,6 +23,7 @@ Both produce the same listing, with the same URLs, the same SEO and the same beh
    - [With Twig](#35-with-twig-timber)
    - [Your own cards](#36-your-own-cards)
 4. [The facets](#4-the-facets)
+   - [A map of the results](#41-a-map-of-the-results)
 5. [Styling](#5-styling)
 6. [Small screens](#6-small-screens)
 7. [URLs and SEO in a nutshell](#7-urls-and-seo-in-a-nutshell)
@@ -80,7 +81,7 @@ Insert **Facet** blocks anywhere inside the listing, for example one per column 
 
 | Setting | What it does |
 |---|---|
-| **Filters on** | A taxonomy of the chosen types, the authors, an indexed field, or the **year of publication** / **of the last update** |
+| **Filters on** | A taxonomy of the chosen types, the authors, an indexed field, the **year of publication** / **of the last update**, or the posts' places, [on a map](#41-a-map-of-the-results) |
 | **Kind** | A list of values, a range (numbers, or **a range of dates**), or a yes/no |
 | **Several values match** | *Any* (each value widens the results) or *all* (each value narrows them) |
 | **Title** | The facet's heading |
@@ -294,6 +295,7 @@ The same facet kinds exist in both modes (a **Facet** block's *Filters on* and *
 | The authors | `author` | `list` | Slugs in the URL, names on the page |
 | The years | `date` (or `date:modified`) | `list` | Newest first, a post has one date so values combine with *or* |
 | A period | `date` | `range` | Two date fields, `?period=2025-03-01..2025-06-30` |
+| A map | `geo` | `map` | Moving it filters on the area it shows: [A map of the results](#41-a-map-of-the-results) |
 
 Options worth knowing:
 
@@ -308,6 +310,59 @@ Once a filter is selected, the other values of an *or* list show what they would
 ![A listing with two filters applied: removable chips, the Reset link, counts updated, a year as pills](images/listings/active-filters.jpg)
 
 The full list of options: [LISTINGS.md › Arguments](LISTINGS.md#arguments).
+
+### 4.1 A map of the results
+
+A store locator, offices, events: a map facet shows where the results are, and moving the map filters them. Markers close to each other are grouped, with their number.
+
+![The 775 shops of one brand: the filters on the left, the map with its groups of markers above the results](images/listings/map-listing.jpg)
+
+**1. Say where the posts keep their place.** In the theme or a plugin, for each post type on a map:
+
+```php
+add_action('init', function () {
+    meiliscout_register_geo('store', 'location', public: true);                               // an ACF or Meta Box map field
+    // or one custom field each:
+    // meiliscout_register_geo('store', ['lat' => 'latitude', 'lng' => 'longitude'], public: true);
+});
+```
+
+`public: true` lets browsers read the coordinates, which a map needs. It applies to **every** post type with a place: do not use it on a site where some places must stay hidden ([GEO.md](GEO.md)).
+
+**2. Run a full indexation** (MeiliScout › Indexation, or `wp meiliscout index`): it writes the places. Until then the map stays empty and the rest of the listing works.
+
+**3. Add the facet.** In the editor, insert a **Facet** block in the listing and choose *Filters on › Place, on a map*. The map shows in the editor with its markers; it cannot be moved there.
+
+![A Facet block set to “Place, on a map”: the map in the editor, its title, whether moving it filters, and its markers at most](images/listings/editor-map-facet.jpg)
+
+In code, it is a facet whose source is `geo`:
+
+```php
+'facets' => [
+    'zone' => ['source' => 'geo', 'label' => 'Map'],
+    'type' => ['source' => 'taxonomy:store_type', 'label' => 'Store type'],
+],
+```
+
+**What visitors get**: moving or zooming the map keeps the results of the area it shows, and the other facets count them. The area is a filter like any other: it shows as a removable pill, and it is in the URL, so the view can be shared. A listing that shows places without filtering on them sets *Moving the map filters* off (`'filter_on_move' => false`).
+
+![The map on Paris with one brand ticked: the area and the brand as removable pills, and the counts of that area](images/listings/map-area.jpg)
+
+**Popups** show the post's image and its title, linked. In developer mode, add what you need from the listing's `public_metas`, here an address:
+
+```js
+document.addEventListener( 'meiliscout:popup', ( { detail } ) => {
+	const address = document.createElement( 'span' );
+	address.textContent = detail.marker.metas.address ?? '';
+	detail.popup.append( address );
+} );
+```
+
+![A marker's popup: the shop's image, its title and its address](images/listings/map-popup.jpg)
+
+**Look**: the markers take the listing's accent color; `--meiliscout-map-height` sets the map's height (26rem by default).
+
+**Before going live**: the map is [Leaflet](https://leafletjs.com) with OpenStreetMap's tiles. There is no key to ask for, but visitors' browsers call OpenStreetMap's servers (say so in your privacy policy), which are not meant for heavy traffic: `meiliscout/listings/map_tiles` names another provider. Leaflet and the tiles load only once the map comes near the screen. Details: [LISTINGS.md › Map](LISTINGS.md#map).
 
 ---
 
@@ -340,6 +395,10 @@ In code mode, a listing printed from PHP loads its stylesheet in the footer; to 
 Below 782 px, the listing's search and facets go behind a **Filters (n)** button, where *n* is the number of selected filters, and open as a sheet. Its footer holds **See N results** (the live count when filters apply with a button, or a simple close button when they apply at once). On a wide screen nothing changes: the filters stay in their column. Without JavaScript the filters stay on the page.
 
 ![The listing at 390 px: the Filters button, and the sheet it opens](images/listings/mobile-filters.jpg)
+
+A [map](#41-a-map-of-the-results) stays on the page, above the results:
+
+![The directory at 390 px: the Filters button, the total, the sort, then the map and the results](images/listings/map-mobile.jpg)
 
 This panel is built into the whole listing (`meiliscout_listing()` and the editor's default layout). When you place the parts yourself (developer mode, part by part) or arrange the blocks by hand, you choose where the filters go; a developer can reuse the same sheet with `Renderer::panel()`.
 
@@ -382,6 +441,7 @@ Details: [LISTINGS.md › URLs](LISTINGS.md#urls), [SEO](LISTINGS.md#seo), [Lang
 | Nothing prints | The module is off (Settings › Listings), or the definition has errors: look at the message shown to administrators |
 | The listing shows but does not react | The template does not call `wp_footer()`; or browsers cannot reach Meilisearch (fill *Public URL of Meilisearch*) |
 | A facet is missing or empty | The field is not indexed (Content › Meta keys), the facet has no value in the current selection (it is hidden), or the posts index needs a full indexation |
+| The map is empty | The places are not declared `public`, or no full indexation ran since: [A map of the results](#41-a-map-of-the-results) |
 | Counts but no cards update / the whole page reloads | A block in the Post Template (editor mode) that does not declare `interactivity.clientNavigation`, or `transport` set to `page` |
 | A URL parameter is refused | The name is one WordPress, WooCommerce or a cache reads (`p`, `page`, `orderby`, `utm_*`...): set `param` to another |
 | The editor says a field is not indexed | Add the post type or meta key to the index, then run a full indexation |
