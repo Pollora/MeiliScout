@@ -33,6 +33,7 @@ import {
 	pageLinks,
 } from './hits';
 import { formatArea } from './area';
+import { whenNear } from './near';
 
 const NAMESPACE = 'meiliscout/listing';
 const CONTRACT = 5;
@@ -677,7 +678,7 @@ const { state, actions } = store( NAMESPACE, {
 		},
 
 		/**
-		 * Draws a map, its code loaded then. Moved by the visitor, it
+		 * Draws a map once near the screen, its code loaded then. Moved by the visitor, it
 		 * filters on the area it shows, as a field of the form would.
 		 */
 		map() {
@@ -706,35 +707,38 @@ const { state, actions } = store( NAMESPACE, {
 			} );
 			let removed = false;
 
-			import( /* webpackChunkName: "listings/map" */ './map' ).then(
-				( { createMap, leaflet } ) => {
-					if ( removed ) {
-						return;
+			const stopWaiting = whenNear( ref, () => {
+				import( /* webpackChunkName: "listings/map" */ './map' ).then(
+					( { createMap, leaflet } ) => {
+						if ( removed ) {
+							return;
+						}
+						const map = createMap( ref, {
+							tiles: state.mapTiles,
+							labels: state.i18n,
+							clusterLabel: resultsCount,
+							onMove: field ? onMove : null,
+							onPopup: ( marker, popup ) =>
+								emit( id, 'meiliscout:popup', {
+									facet,
+									marker,
+									popup,
+								} ),
+						} );
+						maps.set( ref, map );
+						map.update( plain( entry.markers ), entry.area );
+						emit( id, 'meiliscout:map', {
+							facet,
+							map: map.instance,
+							leaflet,
+						} );
 					}
-					const map = createMap( ref, {
-						tiles: state.mapTiles,
-						labels: state.i18n,
-						clusterLabel: resultsCount,
-						onMove: field ? onMove : null,
-						onPopup: ( marker, popup ) =>
-							emit( id, 'meiliscout:popup', {
-								facet,
-								marker,
-								popup,
-							} ),
-					} );
-					maps.set( ref, map );
-					map.update( plain( entry.markers ), entry.area );
-					emit( id, 'meiliscout:map', {
-						facet,
-						map: map.instance,
-						leaflet,
-					} );
-				}
-			);
+				);
+			} );
 
 			return () => {
 				removed = true;
+				stopWaiting();
 				maps.get( ref )?.remove();
 				maps.delete( ref );
 			};

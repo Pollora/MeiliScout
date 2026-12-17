@@ -129,6 +129,8 @@ The results' places on a [Leaflet](https://leafletjs.com) map, the near ones gro
 - The editor shows the same map, with the markers of the page before any filter; it cannot be moved there.
 - `meiliscout_listing()` prints it above the results; `facet` prints it elsewhere, like any facet.
 
+**Loading**: nothing loads (Leaflet, tiles) until the map comes near the screen, or shows when it was in a closed panel. A zoom loads the tiles it ends on, and wheel notches in a row make one zoom.
+
 **Tiles** come from OpenStreetMap's servers: no key, but each visitor's browser (their IP address) calls them, naming your site (its address without the page, which they require), which your privacy policy should say, and their [usage policy](https://operations.osmfoundation.org/policies/tiles/) is not meant for heavy traffic. `meiliscout/listings/map_tiles` names another server, yours or a provider's:
 
 ```php
@@ -330,7 +332,7 @@ The listing's form sends DOM events, which bubble to the document; `event.detail
 |---|---|---|
 | `meiliscout:change` | `url`, `state` | A state is asked for: its counts and results are on their way |
 | `meiliscout:results` | `url`, `total` | Its results are in place |
-| `meiliscout:map` | `facet`, `map`, `leaflet` | A [map](#map) is drawn: its Leaflet map, and Leaflet |
+| `meiliscout:map` | `facet`, `map`, `leaflet` | A [map](#map) is drawn, once it comes near the screen: its Leaflet map, and Leaflet |
 | `meiliscout:popup` | `facet`, `marker`, `popup` | A marker's popup is about to open: its element, to fill |
 
 ```js

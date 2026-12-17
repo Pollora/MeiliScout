@@ -21,6 +21,9 @@ const MOVE_DELAY = 300;
 /** OpenStreetMap refuses the tiles asked for without the site they are for. */
 const REFERRER_POLICY = 'strict-origin-when-cross-origin';
 
+/** Wheel notches in a row zoom once, rather than load every zoom they cross. */
+const WHEEL_DELAY = 120;
+
 const MARKER_SIZE = 28;
 
 /** Above the pin, which stands on its place. */
@@ -98,6 +101,7 @@ export function createMap(
 		zoomControl: false,
 		// The page scrolls over the map until the visitor uses it
 		scrollWheelZoom: false,
+		wheelDebounceTime: WHEEL_DELAY,
 		trackResize: false,
 	} );
 	leaflet.control
@@ -106,6 +110,8 @@ export function createMap(
 	new TileLayer( tiles.url, {
 		...tiles,
 		referrerPolicy: REFERRER_POLICY,
+		// A zoom loads the tiles it ends on, not those it goes through
+		updateWhenZooming: false,
 	} ).addTo( map );
 	map.on( 'focus', () => map.scrollWheelZoom.enable() );
 	map.on( 'blur', () => map.scrollWheelZoom.disable() );
