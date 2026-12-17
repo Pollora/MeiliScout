@@ -9,7 +9,7 @@
     },
     "mutation": {
         "scope": "changed-relative",
-        "max_files": 15,
+        "max_files": 21,
         "max_minutes": 80
     }
 }
