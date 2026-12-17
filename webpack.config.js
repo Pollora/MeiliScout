@@ -29,6 +29,17 @@ module.exports = [
 			...scriptConfig.output,
 			path: path.resolve(__dirname, 'build'),
 		},
+		optimization: {
+			...scriptConfig.optimization,
+			splitChunks: {
+				...scriptConfig.optimization.splitChunks,
+				cacheGroups: {
+					...scriptConfig.optimization.splitChunks.cacheGroups,
+					// Leaflet stays in listings/editor-map.js, rather than in a chunk named after a number
+					defaultVendors: false,
+				},
+			},
+		},
 	},
 	{
 		...moduleConfig,

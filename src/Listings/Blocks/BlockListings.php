@@ -120,6 +120,12 @@ final class BlockListings
             'permission_callback' => $canEdit,
             'callback' => [self::class, 'validate'],
         ]);
+
+        register_rest_route('meiliscout/v1', '/listings/map', [
+            'methods' => 'POST',
+            'permission_callback' => $canEdit,
+            'callback' => fn (\WP_REST_Request $request): \WP_REST_Response => new \WP_REST_Response(MapPreview::of(self::edited($request))),
+        ]);
     }
 
     /**
@@ -164,13 +170,7 @@ final class BlockListings
      */
     public static function validate(\WP_REST_Request $request): \WP_REST_Response
     {
-        $facets = array_map(
-            fn ($attributes): array => ['blockName' => BlockDefinitionReader::FACET, 'attrs' => (array) $attributes, 'innerBlocks' => []],
-            array_values((array) $request->get_param('facets'))
-        );
-        $block = ['blockName' => BlockDefinitionReader::LISTING, 'attrs' => (array) $request->get_param('attributes'), 'innerBlocks' => $facets];
-
-        $args = BlockDefinitionReader::read($block);
+        $args = self::edited($request);
 
         // Saved with a page or a post, the block has it as its route (args()); not in a site template
         $postType = (string) $request->get_param('postType');
@@ -186,6 +186,21 @@ final class BlockListings
         }
 
         return new \WP_REST_Response(['errors' => $errors]);
+    }
+
+    /**
+     * A listing block as edited, as its definition's arguments.
+     *
+     * @return array<string, mixed>
+     */
+    private static function edited(\WP_REST_Request $request): array
+    {
+        $facets = array_map(
+            fn ($attributes): array => ['blockName' => BlockDefinitionReader::FACET, 'attrs' => (array) $attributes, 'innerBlocks' => []],
+            array_values((array) $request->get_param('facets'))
+        );
+
+        return BlockDefinitionReader::read(['blockName' => BlockDefinitionReader::LISTING, 'attrs' => (array) $request->get_param('attributes'), 'innerBlocks' => $facets]);
     }
 
     /**

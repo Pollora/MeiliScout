@@ -7,6 +7,7 @@ namespace Pollora\MeiliScout\Tests\Unit\Listings;
 use Meilisearch\Client;
 use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Listings\Blocks\BlockDefinitionReader;
+use Pollora\MeiliScout\Listings\Blocks\MapPreview;
 use Pollora\MeiliScout\Listings\Definition\InvalidListing;
 use Pollora\MeiliScout\Listings\Definition\ListingDefinition;
 use Pollora\MeiliScout\Listings\Listings;
@@ -229,6 +230,40 @@ test('a map block that only shows says so in its definition', function (array $a
     'by default' => [[], []],
     'off' => [['filterOnMove' => false, 'display' => 'chips'], ['filter_on_move' => false]],
 ]);
+
+test('the editor shows the page\'s map before any filter', function () {
+    mapDefinition();
+    $asked = new \ArrayObject;
+    mapEngine($this, [['hits' => [['ID' => 7, 'post_title' => 'Lyon', '_geo' => ['lat' => 45.764, 'lng' => 4.8357]]]]], $asked);
+
+    $preview = MapPreview::of(['post_types' => ['post'], 'facets' => ['zone' => ['source' => 'geo', 'limit' => 20]]]);
+
+    expect(array_column($preview['markers'], 'title'))->toBe(['Lyon'])
+        ->and($preview['notice'])->toBeNull()
+        ->and($preview['tiles'])->toBe(MapTiles::settings())
+        ->and($asked)->toHaveCount(1)
+        ->and($asked[0]['limit'])->toBe(20)
+        // As no tenant token does it here, the base keeps to published posts
+        ->and($asked[0]['filter'][0])->toContain('publish');
+});
+
+test('the editor says why its map is empty', function () {
+    mapDefinition(indexed: false);
+    $map = ['post_types' => ['post'], 'facets' => ['zone' => ['source' => 'geo']]];
+
+    expect(MapPreview::of($map)['notice'])->toContain('run a full indexation')
+        // What is wrong with the listing, its own block says
+        ->and(MapPreview::of(['post_types' => []] + $map))->toMatchArray(['markers' => [], 'notice' => null]);
+});
+
+test('the editor\'s map is empty while Meilisearch fails', function () {
+    mapDefinition();
+    $client = $this->createStub(Client::class);
+    $client->method('multiSearch')->willThrowException(new \RuntimeException('down'));
+    useClient($client);
+
+    expect(MapPreview::of(['post_types' => ['post'], 'facets' => ['zone' => ['source' => 'geo']]])['markers'])->toBe([]);
+});
 
 test('the maps\' stylesheet is registered', function () {
     Listings::registerModule();

@@ -15,8 +15,9 @@ import { useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { useEditorConfig } from './config';
+import { MapPreview } from './map';
 
-const Preview = ( { attributes, taxonomy, label } ) => {
+const Preview = ( { attributes, postTypes, taxonomy, label } ) => {
 	const name = attributes.source.startsWith( 'taxonomy:' )
 		? attributes.source.slice( 9 )
 		: null;
@@ -44,7 +45,9 @@ const Preview = ( { attributes, taxonomy, label } ) => {
 	}
 
 	if ( attributes.type === 'map' ) {
-		return <p>{ __( 'The map shows on the page.', 'meiliscout' ) }</p>;
+		return (
+			<MapPreview postTypes={ postTypes } limit={ attributes.limit } />
+		);
 	}
 
 	if ( attributes.type === 'range' ) {
@@ -534,6 +537,7 @@ export default function FacetEdit( { attributes, setAttributes, clientId } ) {
 				</legend>
 				<Preview
 					attributes={ attributes }
+					postTypes={ postTypes }
 					taxonomy={ taxonomy }
 					label={ label }
 				/>

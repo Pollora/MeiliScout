@@ -19,7 +19,7 @@
 
 ### Listings
 
-- New facet: a **map** (`'zone' => ['source' => 'geo']`, *Place, on a map* in the editor's Facet block) for post types whose places are declared `public` with `meiliscout_register_geo()`. Moving it filters the results and the other facets' counts on the area it shows (`filter_on_move => false`: it only shows them), and the area is in the URL (`?zone=north,east,south,west`, `noindex`). Leaflet and its groups of markers load only on a page with a map; the tiles are OpenStreetMap's, or the ones of the `meiliscout/listings/map_tiles` filter. New DOM events: `meiliscout:map`, `meiliscout:popup`. Places need a full indexation. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- New facet: a **map** (`'zone' => ['source' => 'geo']`, *Place, on a map* in the editor's Facet block) for post types whose places are declared `public` with `meiliscout_register_geo()`. Moving it filters the results and the other facets' counts on the area it shows (`filter_on_move => false`: it only shows them), and the area is in the URL (`?zone=north,east,south,west`, `noindex`). Leaflet and its groups of markers load only on a page with a map; the tiles are OpenStreetMap's, or the ones of the `meiliscout/listings/map_tiles` filter. The editor previews it with its markers. New DOM events: `meiliscout:map`, `meiliscout:popup`. Places need a full indexation. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
 - The client's template is version 5: pages a full-page cache kept from before work by loading the page, until it is purged.
 
 ### Documentation

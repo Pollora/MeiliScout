@@ -126,6 +126,7 @@ The results' places on a [Leaflet](https://leafletjs.com) map, the near ones gro
 - The map shows at most 1,000 markers (`limit`); past that, the ones of the posts Meilisearch returns first.
 - Its code (about 50 KB compressed) and its stylesheet load only on a page with a map. Without JavaScript, the map is hidden and the rest works.
 - The wheel zooms the map once it has the focus (a click), so that the page scrolls over it.
+- The editor shows the same map, with the markers of the page before any filter; it cannot be moved there.
 - `meiliscout_listing()` prints it above the results; `facet` prints it elsewhere, like any facet.
 
 **Tiles** come from OpenStreetMap's servers: no key, but each visitor's browser (their IP address) calls them, naming your site (its address without the page, which they require), which your privacy policy should say, and their [usage policy](https://operations.osmfoundation.org/policies/tiles/) is not meant for heavy traffic. `meiliscout/listings/map_tiles` names another server, yours or a provider's:

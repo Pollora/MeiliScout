@@ -33,5 +33,6 @@
 		"interactivity": { "clientNavigation": true }
 	},
 	"editorScript": "meiliscout-listings-editor",
-	"style": "meiliscout-listings"
+	"style": "meiliscout-listings",
+	"editorStyle": "meiliscout-listings-map"
 }

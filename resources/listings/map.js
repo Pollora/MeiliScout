@@ -77,11 +77,19 @@ const popupContent = ( marker ) => {
  * @param {Function}      options.clusterLabel A number of posts, as text.
  * @param {Function|null} options.onMove       Told the area the visitor moved the map to; null: the map does not filter.
  * @param {Function}      options.onPopup      Told a marker and its popup's content, before it opens.
+ * @param {Function}      options.TileLayer    Leaflet's, or one made from it.
  * @return {{instance: Object, update: Function, remove: Function}} The map.
  */
 export function createMap(
 	container,
-	{ tiles, labels, clusterLabel, onMove, onPopup }
+	{
+		tiles,
+		labels,
+		clusterLabel,
+		onMove,
+		onPopup,
+		TileLayer = leaflet.TileLayer,
+	}
 ) {
 	const canvas = element( 'div', 'meiliscout-map__canvas' );
 	container.append( canvas );
@@ -95,12 +103,10 @@ export function createMap(
 	leaflet.control
 		.zoom( { zoomInTitle: labels.zoomIn, zoomOutTitle: labels.zoomOut } )
 		.addTo( map );
-	leaflet
-		.tileLayer( tiles.url, {
-			...tiles,
-			referrerPolicy: REFERRER_POLICY,
-		} )
-		.addTo( map );
+	new TileLayer( tiles.url, {
+		...tiles,
+		referrerPolicy: REFERRER_POLICY,
+	} ).addTo( map );
 	map.on( 'focus', () => map.scrollWheelZoom.enable() );
 	map.on( 'blur', () => map.scrollWheelZoom.disable() );
 
