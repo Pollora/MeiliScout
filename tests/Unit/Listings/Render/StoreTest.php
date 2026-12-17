@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Pollora\MeiliScout\Tests\Unit\Listings\Render;
 
+use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Listings\Language\Languages;
+use Pollora\MeiliScout\Listings\Render\MapTiles;
 use Pollora\MeiliScout\Listings\Render\Store;
 use Pollora\MeiliScout\Listings\State\ListingState;
 
@@ -24,7 +26,10 @@ require_once __DIR__.'/support.php';
 })();
 
 beforeEach(fn () => renderWorld());
-afterEach(fn () => renderCleanup());
+afterEach(function () {
+    GeoSources::reset();
+    renderCleanup();
+});
 
 /** The listing Store::add() sends to the client. */
 function added(?ListingState $state = null, array $args = [], array $facets = [], int $total = 0, ?array $template = null): array
@@ -45,7 +50,7 @@ function derived(string $name, array $listing, array $context = []): mixed
     wpStub('wp_interactivity_state', [
         'listings' => ['projects' => $listing],
         'i18n' => [
-            'more' => 'More', 'apply' => 'Go', 'remove' => 'Remove %s', 'facetValue' => '%1$s: %2$s',
+            'more' => 'More', 'apply' => 'Go', 'remove' => 'Remove %s', 'facetValue' => '%1$s: %2$s', 'mapArea' => 'area shown',
             'see' => ['zero' => 'See none', 'one' => 'See %d', 'many' => 'See all %d'],
             'total' => ['zero' => 'None', 'one' => '%d result', 'many' => '%d results'],
             'results' => 'Results', 'resultsPage' => 'Page %1$d of %2$d',
@@ -80,6 +85,49 @@ it('sends the state of the listing as the URL asked for it', function () {
             'fragment' => 'https://example.test/wp-json/meiliscout/v1/listings/projects/fragment',
             'token' => 'https://example.test/wp-json/meiliscout/v1/listings/projects/token',
         ]);
+});
+
+it('sends a map its markers, its area and its tiles', function () {
+    GeoSources::declare('post', 'location', public: true);
+    $area = ['north' => 48.9, 'east' => 2.5, 'south' => 48.75, 'west' => 2.0];
+    $markers = [['id' => 7, 'title' => 'Lyon']];
+    $result = listingResult(
+        definition(['facets' => ['zone' => ['source' => 'geo'], 'color' => ['source' => 'meta:color']]]),
+        new ListingState(areas: ['zone' => $area]),
+        ['zone' => ['markers' => $markers], 'color' => ['options' => [], 'markers' => $markers]],
+        [],
+    );
+
+    Store::add($result, BASE);
+    [[, $map], [, $state]] = wpCalls('wp_interactivity_state');
+    $listing = $state['listings']['projects'];
+
+    expect($map)->toBe(['mapTiles' => MapTiles::settings()])
+        ->and($listing['areas'])->toEqual((object) ['zone' => $area])
+        ->and($listing['facets']['zone']['markers'])->toBe($markers)
+        ->and($listing['facets']['zone']['area'])->toBe('48.9,2.5,48.75,2')
+        ->and($listing['facets']['color'])->not->toHaveKeys(['markers', 'area'])
+        ->and($state['i18n'])->toMatchArray(['mapArea' => 'area shown', 'zoomIn' => 'Zoom in', 'zoomOut' => 'Zoom out', 'close' => 'Close']);
+});
+
+it('sends no tiles without a map, and no marker before any is found', function () {
+    expect(added())->not->toHaveKey('mapTiles');
+
+    GeoSources::declare('post', 'location', public: true);
+    Store::add(listingResult(definition(['facets' => ['zone' => ['source' => 'geo']]])), BASE);
+    $calls = wpCalls('wp_interactivity_state');
+    $zone = end($calls)[1]['listings']['projects']['facets']['zone'];
+
+    expect($zone['markers'])->toBe([])
+        ->and($zone['area'])->toBe('');
+});
+
+it('sends the choices as objects, also when there is none', function () {
+    $listing = added()['listings']['projects'];
+
+    expect($listing['values'])->toEqual((object) [])
+        ->and($listing['ranges'])->toEqual((object) [])
+        ->and($listing['areas'])->toEqual((object) []);
 });
 
 it('takes the default sort, and no token without a template to replay', function () {
@@ -139,11 +187,11 @@ it('writes a range', function (string $min, string $max, string $label) {
     expect(Store::rangeLabel($min, $max))->toBe($label);
 })->with([['1', '5', '1 – 5'], ['1', '', '≥ 1'], ['', '5', '≤ 5']]);
 
-it('counts the filters: each value, each range and the search', function () {
-    $listing = ['values' => (object) ['color' => ['red', 'blue']], 'ranges' => (object) ['price' => ['min' => 1]], 'search' => 'oak'];
+it('counts the filters: each value, each range, the map\'s area and the search', function () {
+    $listing = ['values' => (object) ['color' => ['red', 'blue']], 'ranges' => (object) ['price' => ['min' => 1]], 'areas' => (object) ['zone' => ['north' => 1]], 'search' => 'oak'];
 
-    expect(derived('filterCount', $listing))->toBe(4)
-        ->and(derived('filterCountLabel', $listing))->toBe('(4)')
+    expect(derived('filterCount', $listing))->toBe(5)
+        ->and(derived('filterCountLabel', $listing))->toBe('(5)')
         ->and(derived('filterCount', ['search' => '']))->toBe(0)
         ->and(derived('filterCountLabel', []))->toBe('(0)')
         ->and(derived('hasFilters', $listing))->toBeTrue();
@@ -152,9 +200,10 @@ it('counts the filters: each value, each range and the search', function () {
 it('knows when anything is filtered', function (array $listing, bool $filtered) {
     expect(derived('hasFilters', $listing))->toBe($filtered);
 })->with([
-    'nothing' => [['values' => ['color' => []], 'ranges' => [], 'search' => ''], false],
+    'nothing' => [['values' => ['color' => []], 'ranges' => [], 'areas' => (object) [], 'search' => ''], false],
     'a value' => [['values' => ['color' => ['red']]], true],
     'a range' => [['ranges' => ['price' => ['max' => 2]]], true],
+    'a map area' => [['areas' => (object) ['zone' => ['north' => 1]]], true],
     'a search' => [['search' => 'x'], true],
 ]);
 
@@ -178,6 +227,26 @@ it('names each active filter and how to remove it', function () {
         ['id' => 'when:range', 'facet' => 'when', 'value' => '', 'label' => 'when: ≥ 1 March 2026', 'removeLabel' => 'Remove when: ≥ 1 March 2026'],
         ['id' => 'search', 'facet' => '', 'value' => '', 'label' => '« oak »', 'removeLabel' => 'Remove « oak »'],
     ])->and(derived('activeFilters', []))->toBe([]);
+});
+
+it('names the area of a map, with its label or its key', function () {
+    $listing = [
+        'areas' => (object) ['zone' => ['north' => 1], 'place' => ['north' => 1]],
+        'template' => ['facets' => [['key' => 'zone', 'label' => 'Place', 'values' => []], ['key' => 'place', 'values' => []], ['key' => 'other', 'values' => []]]],
+    ];
+
+    expect(derived('activeFilters', $listing))->toBe([
+        ['id' => 'zone:area', 'facet' => 'zone', 'value' => '', 'label' => 'Place: area shown', 'removeLabel' => 'Remove Place: area shown'],
+        ['id' => 'place:area', 'facet' => 'place', 'value' => '', 'label' => 'place: area shown', 'removeLabel' => 'Remove place: area shown'],
+    ]);
+});
+
+it('gives the map\'s field its area, and leaves the drawing to the client', function () {
+    $listing = ['facets' => ['zone' => ['area' => '48.9,2.5,48.75,2']]];
+
+    expect(derived('mapArea', $listing, ['facet' => 'zone']))->toBe('48.9,2.5,48.75,2')
+        ->and(derived('mapArea', $listing, ['facet' => 'nope']))->toBe('')
+        ->and(derived('mapHidden', $listing))->toBeTrue();
 });
 
 it('counts the results in words', function (int $total, string $label, string $see) {

@@ -222,6 +222,19 @@ test('the tiles are OpenStreetMap\'s, or the ones a filter names', function () {
         ->and(MapTiles::settings()['attribution'])->toContain('openstreetmap.org/copyright');
 });
 
+test('a site names its own tiles, whole or in part', function (mixed $filtered, array $expected) {
+    $default = MapTiles::settings();
+    $GLOBALS['filters']['meiliscout/listings/map_tiles'] = $filtered;
+
+    expect(MapTiles::settings())->toBe([...$default, ...$expected]);
+})->with([
+    'another server' => [['url' => 'https://tiles.test/{z}/{x}/{y}.png', 'attribution' => 'Me', 'maxZoom' => 17], ['url' => 'https://tiles.test/{z}/{x}/{y}.png', 'attribution' => 'Me', 'maxZoom' => 17]],
+    'another zoom, as text' => [['maxZoom' => '12'], ['maxZoom' => 12]],
+    'no zoom' => [['maxZoom' => 0], ['maxZoom' => 1]],
+    'nulls' => [['url' => null, 'attribution' => null], ['url' => '', 'attribution' => '']],
+    'not settings' => ['nope', []],
+]);
+
 test('a map block that only shows says so in its definition', function (array $attributes, array $expected) {
     $facet = ['blockName' => BlockDefinitionReader::FACET, 'attrs' => ['source' => 'geo', 'type' => 'map', ...$attributes]];
 
@@ -266,7 +279,24 @@ test('the editor\'s map is empty while Meilisearch fails', function () {
 });
 
 test('the maps\' stylesheet is registered', function () {
-    Listings::registerModule();
+    wpStub('plugins_url', fn (string $path, string $plugin) => basename($plugin).':'.$path);
 
-    expect(array_column(wpCalls('wp_register_style'), 0))->toContain(Listings::MAP_STYLE);
+    Listings::registerModule();
+    $asset = require dirname(__DIR__, 3).'/build/listings/map-style.asset.php';
+
+    expect(wpCalls('wp_register_style')[1])->toBe([Listings::MAP_STYLE, 'src:build/listings/map-style.css', [], $asset['version']]);
+});
+
+test('the maps\' stylesheet is loaded with a map only, even when the default look is off', function () {
+    $GLOBALS['wp_locale'] = (object) ['month' => [], 'month_abbrev' => [], 'weekday' => [], 'weekday_abbrev' => [], 'meridiem' => []];
+    $GLOBALS['filters']['meiliscout/listings/load_styles'] = false;
+    wpStub('rest_url', fn (string $path) => 'https://example.test/wp-json/'.$path);
+    mapEngine($this, [[], [], [], []], new \ArrayObject);
+
+    declareListing([], 'plain');
+    Listings::result('plain');
+    expect(wpCalls('wp_enqueue_style'))->toBe([]);
+
+    Listings::result(mapDefinition()->id);
+    expect(wpCalls('wp_enqueue_style'))->toBe([[Listings::MAP_STYLE]]);
 });
