@@ -8,6 +8,7 @@ namespace Pollora\MeiliScout\Tests\Unit\Services {
     use Meilisearch\Contracts\DocumentsQuery;
     use Meilisearch\Contracts\DocumentsResults;
     use Meilisearch\Endpoints\Indexes;
+    use Pollora\MeiliScout\Contracts\HasDependentDocuments;
     use Pollora\MeiliScout\Contracts\Indexable;
     use Pollora\MeiliScout\Indexables\PostIndexable;
     use Pollora\MeiliScout\Indexables\TaxonomyIndexable;
@@ -85,6 +86,34 @@ namespace Pollora\MeiliScout\Tests\Unit\Services {
             ->and($deleted)->toBe([])
             ->and((new OrphanDocuments(clientFor($empty, $this), $all))->delete(new PostIndexable, 'posts'))->toBe(0)
             ->and($reads)->toHaveCount(1);
+    });
+
+    test('what an indexable brought along with a deleted document is deleted with it', function () {
+        $indexable = new class extends PostIndexable implements HasDependentDocuments
+        {
+            public function dependentDocuments(array $document, mixed $item): array
+            {
+                return [];
+            }
+
+            public function dependentDocumentsFilter(array $itemIds): ?string
+            {
+                return 'parent_id IN ['.implode(', ', $itemIds).']';
+            }
+        };
+        $deletions = [];
+        $index = (fn () => $this->createMock(Indexes::class))->call($this);
+        $index->method('getDocuments')->willReturn(new DocumentsResults(['results' => [['ID' => 1], ['ID' => 2], ['ID' => 3]], 'offset' => 0, 'limit' => 1000, 'total' => 3]));
+        $index->method('deleteDocuments')->willReturnCallback(function (array $request) use (&$deletions) {
+            $deletions[] = $request;
+
+            return [];
+        });
+        $existing = fn (Indexable $indexable, array $page) => [1];
+
+        (new OrphanDocuments(clientFor($index, $this), $existing))->delete($indexable, 'posts');
+
+        expect($deletions)->toBe([[2, 3], ['filter' => 'parent_id IN [2, 3]']]);
     });
 
     test('an index another plugin added is left alone', function () {

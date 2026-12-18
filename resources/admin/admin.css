@@ -145,20 +145,10 @@
 	min-width: 0;
 }
 
-.ms-brand__logo {
-	width: 32px;
-	height: 32px;
-	border-radius: var(--ms-radius-lg);
-	background: var(--ms-ink);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex-shrink: 0;
-}
-
 .ms-brand__name {
-	font-size: 18px;
-	font-weight: 700;
+	display: flex;
+	margin: 0;
+	line-height: 1;
 }
 
 .ms-brand__sep {

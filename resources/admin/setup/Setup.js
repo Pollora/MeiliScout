@@ -3,7 +3,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 
 import './setup.css';
 import { get, post, errorMessage } from '../api';
-import { Icon, Switch, useResource } from '../components';
+import { Icon, Switch, Wordmark, useResource } from '../components';
 import { number } from '../format';
 import {
 	Confetti,
@@ -605,10 +605,7 @@ const Setup = ( { overview, refreshOverview, onExit } ) => {
 
 			<header className="ms-setup__top">
 				<div className="ms-setup__brand">
-					<span className="ms-setup__logo">
-						<Icon name="search" size={ 20 } strokeWidth={ 2.6 } />
-					</span>
-					<strong>MeiliScout</strong>
+					<Wordmark height={ 30 } color="#fff" />
 				</div>
 				{ stepId !== 'done' && (
 					<button

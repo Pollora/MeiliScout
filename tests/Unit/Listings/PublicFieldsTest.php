@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pollora\MeiliScout\Tests\Unit\Listings;
 
+use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Listings\Definition\DefinitionRegistry;
 use Pollora\MeiliScout\Listings\PublicFields;
 use Pollora\MeiliScout\Query\Builders\FieldsBuilder;
@@ -39,6 +40,20 @@ test('the index returns the public fields and the meta keys a listing makes publ
 test('a listing that cannot be served makes nothing public', function () {
     casesDefinition();
     DefinitionRegistry::declare('broken', ['post_types' => ['post'], 'public_metas' => ['price'], 'transport' => 'carrier-pigeon']);
+
+    expect(PublicFields::allowlist())->toBe(PublicFields::FIELDS);
+});
+
+test('the place of the posts stays private unless the declaration makes it public', function () {
+    GeoSources::declare('page', 'location');
+
+    expect(PublicFields::allowlist())->toBe(PublicFields::FIELDS);
+
+    GeoSources::declare('shop', 'location', public: true);
+
+    expect(PublicFields::allowlist())->toBe([...PublicFields::FIELDS, GeoSources::FIELD]);
+
+    GeoSources::reset();
 
     expect(PublicFields::allowlist())->toBe(PublicFields::FIELDS);
 });
