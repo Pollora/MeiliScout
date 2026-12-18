@@ -6,6 +6,7 @@ namespace Pollora\MeiliScout\Listings;
 
 use Pollora\MeiliScout\Config\Settings;
 use Pollora\MeiliScout\Listings\Definition\DefinitionRegistry;
+use Pollora\MeiliScout\Listings\Definition\FacetDefinition;
 use Pollora\MeiliScout\Listings\Definition\InvalidListing;
 use Pollora\MeiliScout\Listings\Definition\ListingDefinition;
 use Pollora\MeiliScout\Listings\Language\Languages;
@@ -33,9 +34,19 @@ final class Listings
     public const string MODULE = '@meiliscout/listing';
 
     /**
+     * The maps' script module (build/listings/map.js), which the client imports when a map comes near.
+     */
+    public const string MAP_MODULE = '@meiliscout/listing-map';
+
+    /**
      * The default look's stylesheet (build/listings/style.css).
      */
     public const string STYLE = 'meiliscout-listings';
+
+    /**
+     * The maps' stylesheet (build/listings/map-style.css): Leaflet's and the markers'.
+     */
+    public const string MAP_STYLE = 'meiliscout-listings-map';
 
     /**
      * The elements the UI kit declares its tokens on (resources/listings/ui/tokens.css).
@@ -90,19 +101,25 @@ final class Listings
 
     public static function registerModule(): void
     {
-        $style = dirname(__DIR__, 2).'/build/listings/style.asset.php';
-        $style = is_file($style) ? require $style : ['version' => false];
-        wp_register_style(self::STYLE, plugins_url('build/listings/style.css', dirname(__DIR__)), [], $style['version'] ?? false);
+        wp_register_style(self::STYLE, plugins_url('build/listings/style.css', dirname(__DIR__)), [], self::asset('style')['version'] ?? false);
         wp_add_inline_style(self::STYLE, self::themeColors());
 
-        $asset = dirname(__DIR__, 2).'/build/listings/view.asset.php';
-        $asset = is_file($asset) ? require $asset : ['dependencies' => [], 'version' => false];
+        wp_register_style(self::MAP_STYLE, plugins_url('build/listings/map-style.css', dirname(__DIR__)), [], self::asset('map-style')['version'] ?? false);
 
+        $client = self::asset('view');
         wp_register_script_module(
             self::MODULE,
             plugins_url('build/listings/view.js', dirname(__DIR__)),
-            $asset['dependencies'] ?? [],
-            $asset['version'] ?? false
+            $client['dependencies'] ?? [],
+            $client['version'] ?? false
+        );
+
+        $map = self::asset('map');
+        wp_register_script_module(
+            self::MAP_MODULE,
+            plugins_url('build/listings/map.js', dirname(__DIR__)),
+            $map['dependencies'] ?? [],
+            $map['version'] ?? false
         );
     }
 
@@ -165,6 +182,10 @@ final class Listings
         Store::add($result, $base);
         wp_enqueue_script_module(self::MODULE);
         self::enqueueStyle();
+        // A map does not draw without it: loaded even when the default look is off
+        if ($definition->map() instanceof FacetDefinition) {
+            wp_enqueue_style(self::MAP_STYLE);
+        }
         self::$results[$id] = [$result, $base];
 
         // Its state is printed by wp_footer(): a template without it does not hydrate
@@ -500,6 +521,18 @@ final class Listings
         $language = $adapter->current();
 
         return $language === '' ? (int) $post : (int) ($adapter->post((int) $post, $language) ?? 0);
+    }
+
+    /**
+     * What wp-scripts wrote about a built file of the listings (build/listings/{name}.asset.php), empty before a build.
+     *
+     * @return array{dependencies?: list<string|array{id: string, import: string}>, version?: string}
+     */
+    private static function asset(string $name): array
+    {
+        $file = dirname(__DIR__, 2).'/build/listings/'.$name.'.asset.php';
+
+        return is_file($file) ? require $file : [];
     }
 
     /**

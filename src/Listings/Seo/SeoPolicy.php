@@ -239,7 +239,7 @@ final class SeoPolicy
     public static function reason(ListingDefinition $definition, ListingState $state, int $total): ?string
     {
         $inPath = [];
-        $elsewhere = array_filter($state->ranges) !== [];
+        $elsewhere = array_filter($state->ranges) !== [] || $state->areas !== [];
 
         foreach ($definition->facets as $facet) {
             $values = $state->valuesOf($facet->key);
@@ -286,7 +286,7 @@ final class SeoPolicy
         sort($values[$facetKey], SORT_STRING);
         $values = array_filter($values);
 
-        $target = new ListingState($values, $state->ranges, $state->sort, 1, $state->search);
+        $target = new ListingState($values, $state->ranges, $state->sort, 1, $state->search, $state->areas);
         $reason = self::reason($definition, $target, $selected ? max(1, $count) : $count);
 
         // Removing a value gives fewer filters: its results are not known, but more

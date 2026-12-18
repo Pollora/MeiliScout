@@ -163,7 +163,7 @@ final class Translations
             $values[$facet->key] = array_values(array_unique($translated));
         }
 
-        return new ListingState($values, $state->ranges, $state->sort, $state->page, $state->search);
+        return new ListingState($values, $state->ranges, $state->sort, $state->page, $state->search, $state->areas);
     }
 
     /**

@@ -4,6 +4,7 @@
  * (tests/fixtures/listings/plan-cases.json). No base filter: the tenant
  * token adds it.
  */
+import { areaClause } from './area';
 import { clauseBound } from './codec';
 
 const isDisjunctive = ( facet ) =>
@@ -26,6 +27,11 @@ const compose = ( facet, clauses ) => {
  * @return {string|null} The filter.
  */
 export const clause = ( facet, state ) => {
+	if ( facet.type === 'map' ) {
+		const area = state.areas?.[ facet.key ];
+		return area ? areaClause( facet.area, area ) : null;
+	}
+
 	if ( facet.type === 'range' ) {
 		const range = state.ranges[ facet.key ];
 		if ( ! range ) {
@@ -102,6 +108,10 @@ export const counts = ( template, state ) => {
 	const searches = [];
 
 	for ( const facet of template.facets ) {
+		// A map has no values to count
+		if ( facet.type === 'map' ) {
+			continue;
+		}
 		if ( ! ( facet.key in active ) || ! isDisjunctive( facet ) ) {
 			facets.push( facet.field );
 			continue;
@@ -133,6 +143,46 @@ export const counts = ( template, state ) => {
 		{ ...search( template, active, null, state ), facets, limit: 0 },
 		...searches,
 		...added,
+	];
+};
+
+/**
+ * A listing's map facet: ListingDefinition::map().
+ *
+ * @param {Object} template
+ * @return {Object|undefined} The facet.
+ */
+export const mapOf = ( template ) =>
+	template.facets.find( ( facet ) => facet.type === 'map' );
+
+/**
+ * The search of a map's markers, whatever area it shows:
+ * FacetPlan::markers(). None without a map, or a place in the index.
+ *
+ * @param {Object} template
+ * @param {Object} state
+ * @return {Object[]} The multi-search queries, one at most.
+ */
+export const markers = ( template, state ) => {
+	const map = mapOf( template );
+	if ( ! map?.placed ) {
+		return [];
+	}
+	const query = search(
+		template,
+		clauses( template, state ),
+		map.key,
+		state
+	);
+	return [
+		{
+			...query,
+			filter: [ query.filter, map.placed ]
+				.filter( Boolean )
+				.join( ' AND ' ),
+			limit: map.limit,
+			attributesToRetrieve: map.fields,
+		},
 	];
 };
 

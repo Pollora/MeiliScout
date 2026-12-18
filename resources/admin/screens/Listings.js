@@ -64,6 +64,9 @@ const facetType = ( facet ) => {
 	if ( facet.type === 'range' ) {
 		return __( 'Range', 'meiliscout' );
 	}
+	if ( facet.type === 'map' ) {
+		return __( 'Map', 'meiliscout' );
+	}
 	if ( facet.type === 'boolean' ) {
 		return __( 'Yes / no', 'meiliscout' );
 	}

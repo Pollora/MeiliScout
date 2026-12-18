@@ -6,6 +6,10 @@
  * path prefix, type and decimals, and the sort and search parameters.
  * Facets in the path: tests/fixtures/listings/path-cases.json.
  */
+import { formatArea, parseArea } from './area';
+import { formatNumber, round } from './number';
+
+export { formatNumber, round };
 
 /**
  * As PHP's rawurlencode(): encodeURIComponent() leaves ! ' ( ) * as they are.
@@ -37,50 +41,6 @@ export const byteCompare = ( a, b ) => {
 	}
 	return ca.length - cb.length;
 };
-
-/**
- * Moves the decimal point of a number written in base 10, without the binary
- * error of a multiplication (1.005 * 100 is 100.49999999999999).
- *
- * @param {number} value
- * @param {number} places
- * @return {number} The number.
- */
-const shift = ( value, places ) => {
-	const [ mantissa, exponent = '0' ] = String( value ).split( 'e' );
-	return Number( `${ mantissa }e${ Number( exponent ) + places }` );
-};
-
-/**
- * As PHP's round() (8.4): half away from zero, on the number as written.
- *
- * @param {number} value
- * @param {number} decimals
- * @return {number} The rounded number.
- */
-export const round = ( value, decimals ) => {
-	const n = Number( value );
-	if ( ! Number.isFinite( n ) ) {
-		return NaN;
-	}
-	const rounded = shift(
-		Math.round( shift( Math.abs( n ), decimals ) ),
-		-decimals
-	);
-	return n < 0 && rounded !== 0 ? -rounded : rounded;
-};
-
-/**
- * A bound as UrlCodec::number() writes it: 1500, 1500.5.
- *
- * @param {number|null|undefined} value
- * @param {number}                decimals
- * @return {string} The bound.
- */
-export const formatNumber = ( value, decimals ) =>
-	value === null || value === undefined || Number.isNaN( Number( value ) )
-		? ''
-		: String( round( value, decimals ) );
 
 /**
  * As PHP's urldecode(): + is a space, a malformed sequence stays as it is.
@@ -242,15 +202,26 @@ const parseRaw = ( query ) => {
  * @param {Object} template
  * @param {string} query
  * @param {number} page
- * @return {{values: Object, ranges: Object, sort: string, page: number, search: string}} The state.
+ * @return {{values: Object, ranges: Object, areas: Object, sort: string, page: number, search: string}} The state.
  */
 export const parse = ( template, query, page = 1 ) => {
 	const raw = parseRaw( query );
 	const values = {};
 	const ranges = {};
+	const areas = {};
 
 	for ( const facet of template.facets ) {
 		let parts = raw[ facet.param ] || [];
+
+		if ( facet.type === 'map' ) {
+			const area = facet.filterOnMove
+				? parseArea( parts.join( ',' ) )
+				: null;
+			if ( area ) {
+				areas[ facet.key ] = area;
+			}
+			continue;
+		}
 
 		if ( facet.type === 'range' && ! parts.length ) {
 			const min = last( raw[ facet.param + '_min' ] || [] );
@@ -319,6 +290,7 @@ export const parse = ( template, query, page = 1 ) => {
 	return {
 		values,
 		ranges,
+		areas,
 		sort:
 			template.sorts[ sort ] && sort !== template.defaultSort ? sort : '',
 		page: Math.max( 1, page ),
@@ -358,6 +330,13 @@ export const queryString = ( template, state ) => {
 
 	for ( const facet of template.facets ) {
 		if ( facet.path ) {
+			continue;
+		}
+		if ( facet.type === 'map' ) {
+			const area = state.areas?.[ facet.key ];
+			if ( area ) {
+				pairs.push( facet.param + '=' + formatArea( area ) );
+			}
 			continue;
 		}
 		if ( facet.type === 'range' ) {
@@ -539,9 +518,11 @@ export const parseUrl = ( template, pathname, query, base ) => {
  * @return {string|null} The reason.
  */
 export const seoReason = ( template, state, total ) => {
-	let elsewhere = Object.values( state.ranges ).some(
-		( range ) => Object.keys( range ).length
-	);
+	let elsewhere =
+		Object.keys( state.areas || {} ).length > 0 ||
+		Object.values( state.ranges ).some(
+			( range ) => Object.keys( range ).length
+		);
 	const inPath = [];
 
 	for ( const facet of template.facets ) {

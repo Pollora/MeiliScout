@@ -69,7 +69,8 @@ final class BlockDefinitionReader
                 // Its prefix in the path; empty: a parameter
                 'path' => isset($facetAttributes['path']) && $facetAttributes['path'] !== '' ? (string) $facetAttributes['path'] : null,
                 'search' => ! empty($facetAttributes['search']) ? true : null,
-                'display' => ($facetAttributes['display'] ?? 'list') === 'chips' && ($facetAttributes['type'] ?? 'list') !== 'range' ? 'chips' : null,
+                'display' => ($facetAttributes['display'] ?? 'list') === 'chips' && ! in_array($facetAttributes['type'] ?? 'list', ['range', 'map'], true) ? 'chips' : null,
+                'filter_on_move' => ($facetAttributes['filterOnMove'] ?? true) ? null : false,
             ], fn ($value): bool => $value !== null);
         }
 

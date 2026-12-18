@@ -17,6 +17,15 @@
 - The `meiliscout_geo` query var keeps the posts within a radius of a point (`lat`, `lng`, `radius` in metres) and/or inside a box (`bounds`: a map's visible area); `'orderby' => 'distance'` puts the nearest first. Each post comes with its distance (`$post->distance`, `$query->meiliscout['distances']`). A geo query asks for Meilisearch on its own.
 - A geo query Meilisearch does not answer (down, `geo_not_indexed`, `use_meilisearch => false`, an argument that is no area) returns no post, never every post; `$query->meiliscout['geo_unserved']` says why.
 
+### Listings
+
+- New facet: a **map** (`'zone' => ['source' => 'geo']`, *Place, on a map* in the editor's Facet block) for post types whose places are declared `public` with `meiliscout_register_geo()`. Moving it filters the results and the other facets' counts on the area it shows (`filter_on_move => false`: it only shows them), and the area is in the URL (`?zone=north,east,south,west`, `noindex`). Leaflet and its groups of markers load only once a map comes near the screen; the tiles are OpenStreetMap's, or the ones of the `meiliscout/listings/map_tiles` filter. The editor previews it with its markers. New DOM events: `meiliscout:map`, `meiliscout:popup`. Places need a full indexation. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- A map's markers can follow a term of their post (`'icons' => ['taxonomy' => 'store_type', 'urls' => [slug => address], 'size' => [40, 40]]`): each marker gets the class `meiliscout-map__marker--{slug}`, and the picture given for its term in place of the pin, standing on its place. Markers carry `term` (the slug, `''` without icons), also in `meiliscout:popup`. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- A map can open on a view while nothing filters the listing (`'view' => ['lat' => 46.6, 'lng' => 2.4, 'zoom' => 6]`), rather than around all its markers; once a value, a range, a search or an area filters it, it shows its markers again. New public hook: `meiliscout/listings/map_view` (`?array $view, ListingDefinition $definition`) works out the view for each request (the visitor's region, for instance). See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- A click on a result can open its marker's popup (`'popup_from_results' => true` on the map facet): the map zooms to it, out of its group, without filtering on the area, and comes into sight. Results carry `data-meiliscout-id`, their post's id; `meiliscout:map` hands over `openMarker(id)` for a theme's own links. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- Leaflet and the maps' code are a script module of their own, `@meiliscout/listing-map` (`Listings::MAP_MODULE`), which the client imports through the import map rather than by a path relative to its file, so a map also loads when an optimisation plugin (WP Rocket's minification) serves a copy of the client from its own folder. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- The client's template is version 5: pages a full-page cache kept from before work by loading the page, until it is purged.
+
 ### Documentation
 
 - The README and the docs lead with the benefit (instant, relevant search, powered by Meilisearch) and present the exact-or-MySQL behaviour as the safety net that keeps your theme working. "Faithfully" becomes "exactly", and the search weights are described by what they do: you decide what ranks first.
@@ -32,6 +41,7 @@
 - The build tools pull patched versions of css-what, KaTeX, js-yaml, minimatch and smol-toml (npm advisories in the development dependencies; the plugin does not ship them).
 - `ListingBenchTest` starts its test server with `['null']` descriptors instead of `['file', '/dev/null', 'w']`. With the file descriptors, `proc_open()` failed with "posix_spawn() failed: Bad file descriptor" when Pest mutated the code (the mutation gate), so five tests of this file failed on every mutant. The assertions are unchanged.
 - The JavaScript unit tests run again: `npm run test:js` uses Vitest 5, as `@wordpress/scripts` 37 expects, in jsdom like before.
+- The API comparison of the harness (QA-05) ignores the value of `PlanTemplate::VERSION`: it numbers the format of the client's template, and every change of that format raises it.
 
 ## [3.2.3](https://github.com/Pollora/MeiliScout/releases/tag/3.2.3) - 2026-12-10
 
