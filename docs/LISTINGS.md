@@ -132,7 +132,7 @@ The results' places on a [Leaflet](https://leafletjs.com) map, the near ones gro
 - The editor shows the same map, with the markers of the page before any filter; it cannot be moved there.
 - `meiliscout_listing()` prints it above the results; `facet` prints it elsewhere, like any facet.
 
-**Loading**: nothing loads (Leaflet, tiles) until the map comes near the screen, or shows when it was in a closed panel. A zoom loads the tiles it ends on, and wheel notches in a row make one zoom.
+**Loading**: nothing loads (Leaflet, tiles) until the map comes near the screen, or shows when it was in a closed panel. A zoom loads the tiles it ends on, and wheel notches in a row make one zoom. Leaflet and the maps' code are a script module of their own, `@meiliscout/listing-map` (`Listings::MAP_MODULE`, `build/listings/map.js`), which the client imports through the import map: an optimisation plugin (WP Rocket, Autoptimize) that serves a minified copy of the client from its own folder leaves the map working.
 
 **Tiles** come from OpenStreetMap's servers: no key, but each visitor's browser (their IP address) calls them, naming your site (its address without the page, which they require), which your privacy policy should say, and their [usage policy](https://operations.osmfoundation.org/policies/tiles/) is not meant for heavy traffic. `meiliscout/listings/map_tiles` names another server, yours or a provider's:
 

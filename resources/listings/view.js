@@ -703,7 +703,9 @@ const { state, actions } = store( NAMESPACE, {
 			let stopListening = () => {};
 
 			const stopWaiting = whenNear( ref, () => {
-				import( /* webpackChunkName: "listings/map" */ './map' ).then(
+				// Through the import map, not a path relative to this file: optimisation
+				// plugins serve a minified copy of it from their own folder
+				import( '@meiliscout/listing-map' ).then(
 					( { createMap, leaflet } ) => {
 						if ( removed ) {
 							return;

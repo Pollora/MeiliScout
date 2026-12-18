@@ -34,6 +34,11 @@ final class Listings
     public const string MODULE = '@meiliscout/listing';
 
     /**
+     * The maps' script module (build/listings/map.js), which the client imports when a map comes near.
+     */
+    public const string MAP_MODULE = '@meiliscout/listing-map';
+
+    /**
      * The default look's stylesheet (build/listings/style.css).
      */
     public const string STYLE = 'meiliscout-listings';
@@ -96,23 +101,25 @@ final class Listings
 
     public static function registerModule(): void
     {
-        $style = dirname(__DIR__, 2).'/build/listings/style.asset.php';
-        $style = is_file($style) ? require $style : ['version' => false];
-        wp_register_style(self::STYLE, plugins_url('build/listings/style.css', dirname(__DIR__)), [], $style['version'] ?? false);
+        wp_register_style(self::STYLE, plugins_url('build/listings/style.css', dirname(__DIR__)), [], self::asset('style')['version'] ?? false);
         wp_add_inline_style(self::STYLE, self::themeColors());
 
-        $mapStyle = dirname(__DIR__, 2).'/build/listings/map-style.asset.php';
-        $mapStyle = is_file($mapStyle) ? require $mapStyle : ['version' => false];
-        wp_register_style(self::MAP_STYLE, plugins_url('build/listings/map-style.css', dirname(__DIR__)), [], $mapStyle['version'] ?? false);
+        wp_register_style(self::MAP_STYLE, plugins_url('build/listings/map-style.css', dirname(__DIR__)), [], self::asset('map-style')['version'] ?? false);
 
-        $asset = dirname(__DIR__, 2).'/build/listings/view.asset.php';
-        $asset = is_file($asset) ? require $asset : ['dependencies' => [], 'version' => false];
-
+        $client = self::asset('view');
         wp_register_script_module(
             self::MODULE,
             plugins_url('build/listings/view.js', dirname(__DIR__)),
-            $asset['dependencies'] ?? [],
-            $asset['version'] ?? false
+            $client['dependencies'] ?? [],
+            $client['version'] ?? false
+        );
+
+        $map = self::asset('map');
+        wp_register_script_module(
+            self::MAP_MODULE,
+            plugins_url('build/listings/map.js', dirname(__DIR__)),
+            $map['dependencies'] ?? [],
+            $map['version'] ?? false
         );
     }
 
@@ -514,6 +521,18 @@ final class Listings
         $language = $adapter->current();
 
         return $language === '' ? (int) $post : (int) ($adapter->post((int) $post, $language) ?? 0);
+    }
+
+    /**
+     * What wp-scripts wrote about a built file of the listings (build/listings/{name}.asset.php), empty before a build.
+     *
+     * @return array{dependencies?: list<string|array{id: string, import: string}>, version?: string}
+     */
+    private static function asset(string $name): array
+    {
+        $file = dirname(__DIR__, 2).'/build/listings/'.$name.'.asset.php';
+
+        return is_file($file) ? require $file : [];
     }
 
     /**
