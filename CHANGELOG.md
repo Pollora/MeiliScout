@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [3.3.0](https://github.com/Pollora/MeiliScout/releases/tag/3.3.0) - 2026-12-18
+
 ### Security
 
 - The bundled `symfony/http-client` is updated to 7.4.27, which fixes request smuggling advisories.
