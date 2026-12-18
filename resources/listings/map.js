@@ -190,6 +190,7 @@ export function createMap(
 
 	let shownMarkers = '';
 	let shownArea = '';
+	let shownView = null;
 	let movedTo = '';
 	let sized = false;
 	let placed = false;
@@ -211,6 +212,10 @@ export function createMap(
 						.pad( ROUNDING_MARGIN ),
 					{ animate: false }
 				);
+			} else if ( shownView ) {
+				map.setView( [ shownView.lat, shownView.lng ], shownView.zoom, {
+					animate: false,
+				} );
 			} else if ( clusters.getLayers().length ) {
 				map.fitBounds( clusters.getBounds(), {
 					animate: false,
@@ -294,15 +299,19 @@ export function createMap(
 		instance: map,
 
 		/**
-		 * Shows a state: its markers, and its area, or else where its markers are.
+		 * Shows a state: its markers, and its area, or else its view, or else where its markers are.
 		 *
-		 * @param {Object[]} markers
-		 * @param {string}   area    '' without one.
+		 * @param {Object[]}    markers
+		 * @param {string}      area    '' without one.
+		 * @param {Object|null} view    lat, lng, zoom: where it opens while nothing filters the listing.
 		 */
-		update( markers, area ) {
+		update( markers, area, view = null ) {
 			const key = JSON.stringify( markers );
 			const otherMarkers = key !== shownMarkers;
 			const otherArea = area !== shownArea;
+			const otherView =
+				JSON.stringify( view ) !== JSON.stringify( shownView );
+			shownView = view;
 
 			if ( otherMarkers ) {
 				shownMarkers = key;
@@ -316,7 +325,11 @@ export function createMap(
 					movedTo = '';
 					fit();
 				}
-			} else if ( otherMarkers && area === '' && movedTo === '' ) {
+			} else if (
+				( otherMarkers || otherView ) &&
+				area === '' &&
+				movedTo === ''
+			) {
 				fit();
 			}
 		},

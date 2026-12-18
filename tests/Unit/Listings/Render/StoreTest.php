@@ -122,6 +122,23 @@ it('sends no tiles without a map, and no marker before any is found', function (
         ->and($zone['area'])->toBe('');
 });
 
+it('sends a map the view it opens on, or the one a site works out', function (array $map, mixed $filtered, ?array $expected) {
+    GeoSources::declare('post', 'location', public: true);
+    if ($filtered !== 'unfiltered') {
+        $GLOBALS['filters']['meiliscout/listings/map_view'] = $filtered;
+    }
+    Store::add(listingResult(definition(['facets' => ['zone' => ['source' => 'geo', ...$map]]])), BASE);
+    $calls = wpCalls('wp_interactivity_state');
+
+    expect(end($calls)[1]['listings']['projects']['facets']['zone']['view'])->toBe($expected);
+})->with([
+    'around its markers' => [[], 'unfiltered', null],
+    'its own' => [['view' => ['lat' => 46.6, 'lng' => 2.4, 'zoom' => 6]], 'unfiltered', ['lat' => 46.6, 'lng' => 2.4, 'zoom' => 6]],
+    'the site\'s' => [[], ['lat' => 45.76, 'lng' => 4.84, 'zoom' => 9], ['lat' => 45.76, 'lng' => 4.84, 'zoom' => 9]],
+    'the site\'s, none' => [['view' => ['lat' => 46.6, 'lng' => 2.4, 'zoom' => 6]], false, null],
+    'the site\'s, not a view' => [[], ['lat' => 'here', 'zoom' => 6], null],
+]);
+
 it('sends the choices as objects, also when there is none', function () {
     $listing = added()['listings']['projects'];
 

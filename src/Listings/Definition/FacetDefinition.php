@@ -32,6 +32,7 @@ final class FacetDefinition
      * @param  'list'|'chips'  $display  Its values as boxes in a list, or as pills
      * @param  bool  $filterOnMove  A map keeps the posts of the area it shows once moved
      * @param  MapIcons|null  $icons  A map's markers after a term of their post, null for the pin
+     * @param  MapView|null  $view  Where a map opens while nothing filters the listing, null: around its markers
      */
     public function __construct(
         public readonly string $key,
@@ -52,6 +53,7 @@ final class FacetDefinition
         public readonly string $display = 'list',
         public readonly bool $filterOnMove = true,
         public readonly ?MapIcons $icons = null,
+        public readonly ?MapView $view = null,
     ) {}
 
     /**

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Pollora\MeiliScout\Listings\Render;
 
 use Pollora\MeiliScout\Listings\Definition\FacetDefinition;
+use Pollora\MeiliScout\Listings\Definition\ListingDefinition;
+use Pollora\MeiliScout\Listings\Definition\MapView;
 use Pollora\MeiliScout\Listings\Language\Languages;
 use Pollora\MeiliScout\Listings\Query\ListingResult;
 use Pollora\MeiliScout\Listings\Seo\SeoPolicy;
@@ -55,6 +57,7 @@ final class Store
                 $facets[$facet->key]['markers'] = $result->facets[$facet->key]['markers'] ?? [];
                 $facets[$facet->key]['area'] = MapArea::format($state->areaOf($facet->key));
                 $facets[$facet->key]['icons'] = $facet->icons?->toClient();
+                $facets[$facet->key]['view'] = self::mapView($facet, $definition);
             }
         }
 
@@ -322,5 +325,25 @@ final class Store
         }
 
         return $date ? gmdate('Y-m-d', (int) $stats[$bound]) : (string) $stats[$bound];
+    }
+
+    /**
+     * Where a map opens while nothing filters the listing: its definition's
+     * view, or the one a site works out for each request (the visitor's
+     * region). Null: around its markers.
+     *
+     * @return array{lat: float, lng: float, zoom: int}|null
+     */
+    private static function mapView(FacetDefinition $map, ListingDefinition $definition): ?array
+    {
+        /**
+         * Filters where a listing's map opens while nothing filters it.
+         *
+         * @param  array{lat: float, lng: float, zoom: int}|null  $view  The facet's view, null for around its markers
+         * @param  ListingDefinition  $definition  The listing.
+         */
+        $filtered = apply_filters('meiliscout/listings/map_view', $map->view?->toArray(), $definition);
+
+        return MapView::fromArray($filtered)?->toArray();
     }
 }

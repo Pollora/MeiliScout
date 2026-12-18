@@ -209,13 +209,7 @@ const { state, actions } = store( NAMESPACE, {
 			);
 		},
 		get hasFilters() {
-			const listing = state.listings[ getContext().listing ];
-			return (
-				Object.values( listing.values ).some( ( v ) => v.length ) ||
-				Object.keys( listing.ranges ).length > 0 ||
-				Object.keys( listing.areas ).length > 0 ||
-				listing.search !== ''
-			);
+			return isFiltered( state.listings[ getContext().listing ] );
 		},
 		get activeFilters() {
 			const listing = state.listings[ getContext().listing ];
@@ -727,7 +721,11 @@ const { state, actions } = store( NAMESPACE, {
 								} ),
 						} );
 						maps.set( ref, map );
-						map.update( plain( entry.markers ), entry.area );
+						map.update(
+							plain( entry.markers ),
+							entry.area,
+							openingView( listing, entry )
+						);
 						emit( id, 'meiliscout:map', {
 							facet,
 							map: map.instance,
@@ -754,7 +752,8 @@ const { state, actions } = store( NAMESPACE, {
 			// Read before the map is there: what this callback runs again for
 			const { area } = entry;
 			const places = plain( entry.markers );
-			maps.get( getElement().ref )?.update( places, area );
+			const view = openingView( state.listings[ listing ], entry );
+			maps.get( getElement().ref )?.update( places, area, view );
 		},
 
 		/**
@@ -1019,6 +1018,32 @@ function countSearches( listing, next ) {
 		} ),
 	};
 }
+
+/**
+ * Whether a value, a range, an area or a search filters a listing.
+ *
+ * @param {Object} listing
+ * @return {boolean} Filtered.
+ */
+function isFiltered( listing ) {
+	return (
+		Object.values( listing.values ).some( ( v ) => v.length ) ||
+		Object.keys( listing.ranges ).length > 0 ||
+		Object.keys( listing.areas ).length > 0 ||
+		listing.search !== ''
+	);
+}
+
+/**
+ * Where a map opens: its view (MapView) while nothing filters the listing,
+ * else null, to show its markers.
+ *
+ * @param {Object} listing
+ * @param {Object} entry   The map facet's state.
+ * @return {Object|null} lat, lng, zoom.
+ */
+const openingView = ( listing, entry ) =>
+	entry.view && ! isFiltered( listing ) ? plain( entry.view ) : null;
 
 /**
  * The client transport: a page of cards, and the counts when they change,

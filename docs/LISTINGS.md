@@ -95,6 +95,7 @@ A **facet**:
 | `value` | `'1'` | The meta value a boolean facet counts as yes |
 | `filter_on_move` | `true` | Whether moving a [map](#map) filters on the area it shows. `false`: it only shows where the results are |
 | `icons` | none | A [map](#map)'s markers after a term of their post: `taxonomy`, `urls` (a picture by term slug), `size` (pixels, `32` or `[width, height]`) |
+| `view` | none | Where a [map](#map) opens while nothing filters the listing: `['lat' => 46.6, 'lng' => 2.4, 'zoom' => 6]`. Without it, around its markers |
 
 Facets need the posts index in schema 5 (`wp meiliscout status`), which counts a term with its descendants: until a full indexation rebuilds it, listings are served without counts, with the `page` transport.
 
@@ -159,6 +160,18 @@ add_filter('meiliscout/listings/map_tiles', fn (array $tiles) => [
 ```
 
 The markers then come with their posts' terms: about 40 KB more, compressed, for 1,000 markers. A term without a picture keeps the pin, with its class: `.meiliscout-map__marker--outlet::before { background: #c2410c; }` colors it. A marker's `term` is in `meiliscout:popup` too.
+
+**Opening view**: a map shows all its markers, which on a listing of a whole country is the country. `view` opens it elsewhere while nothing filters the listing, a centre and a zoom (0, the world, to 20); once a value, a range, a search or an area filters it, it shows the markers of the results again, and goes back to its view when the filters are removed. `meiliscout/listings/map_view` works it out for each request, here around the visitor's town, as an IP lookup of the site finds it:
+
+```php
+add_filter('meiliscout/listings/map_view', function (?array $view, ListingDefinition $definition) {
+    $town = my_visitor_town(); // ['lat' => ..., 'lng' => ...] or null
+
+    return $definition->id === 'stores' && $town ? [...$town, 'zoom' => 10] : $view;
+}, 10, 2);
+```
+
+It returns `null` for around the markers. A page a full-page cache keeps shows the view of the visitor it was rendered for: cache such pages by region, or not at all. The editor's preview always shows the markers.
 
 **Popups** show the post's image and title. `meiliscout:popup` hands over a popup's element before it opens, with its marker (`id`, `url`, `title`, `image`, `lat`, `lng`, `term` (with `icons`), and `metas`, the listing's `public_metas`); `meiliscout:map` hands over the Leaflet map ([Events](#events)):
 
@@ -631,6 +644,7 @@ wp meiliscout check-listings --skip-http --format=json
 | `meiliscout/listings/load_styles` | Whether the default look is loaded (default: Settings › Listings › Default styles, on) |
 | `meiliscout/listings/theme_colors` | The default look's colors by token (`accent`, `accent-contrast`, `text`, `muted`, `background`, `border`): any CSS color |
 | `meiliscout/listings/map_tiles` | A map's tiles: `url`, `attribution`, `maxZoom` (default: OpenStreetMap's) |
+| `meiliscout/listings/map_view` | Where a map opens while nothing filters the listing (`lat`, `lng`, `zoom`, or `null` for around its markers), with the `ListingDefinition` |
 | `meiliscout/listings/seo_view` | A listing's `SeoView` (indexable, canonical, adjacent pages, the rule's fields), with its `ListingResult` |
 | `meiliscout/listings/seo_adapter` | The `Adapter` writing the view through the SEO plugin in use |
 | `meiliscout/listings/structured_data` | The structured data of an indexable view (`ItemList`, `FAQPage`, `BreadcrumbList`), `[]` for none |

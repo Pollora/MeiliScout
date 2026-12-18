@@ -417,6 +417,19 @@ final class ListingDefinition
             }
         }
 
+        if (isset($args['view']) && $type !== FacetDefinition::MAP) {
+            $errors[] = sprintf('The facet "%s": only a map opens on a view.', $key);
+
+            return null;
+        }
+
+        $view = isset($args['view']) ? MapView::fromArray($args['view']) : null;
+        if (isset($args['view']) && ! $view instanceof MapView) {
+            $errors[] = sprintf('The facet "%s": view must be a lat, a lng and a zoom from 0 to %d.', $key, MapView::MAX_ZOOM);
+
+            return null;
+        }
+
         if (! empty($args['search']) && $type !== FacetDefinition::LIST) {
             $errors[] = sprintf('The facet "%s": only a list has values to search.', $key);
 
@@ -482,6 +495,7 @@ final class ListingDefinition
             display: $display,
             filterOnMove: (bool) ($args['filter_on_move'] ?? true),
             icons: $icons,
+            view: $view,
         );
     }
 }

@@ -239,6 +239,26 @@ test('icons that cannot be drawn are refused', function (array $facet, string $e
     'not a map' => [['source' => 'meta:color', 'icons' => ['taxonomy' => 'category']], 'The facet "zone": only a map has markers to draw with icons.'],
 ]);
 
+test('a map\'s view is a place and a zoom', function (mixed $view, bool $valid) {
+    GeoSources::declare('post', 'location', public: true);
+    $errors = mapErrorsOf(['facets' => ['zone' => ['source' => 'geo', 'view' => $view]]]);
+
+    expect($errors)->toBe($valid ? [] : ['The facet "zone": view must be a lat, a lng and a zoom from 0 to 20.']);
+})->with([
+    'France' => [['lat' => 46.6, 'lng' => 2.4, 'zoom' => 6], true],
+    'the whole world' => [['lat' => 0, 'lng' => 0, 'zoom' => 0], true],
+    'no zoom' => [['lat' => 46.6, 'lng' => 2.4], false],
+    'a zoom as text' => [['lat' => 46.6, 'lng' => 2.4, 'zoom' => '6'], false],
+    'too close' => [['lat' => 46.6, 'lng' => 2.4, 'zoom' => 21], false],
+    'beyond the pole' => [['lat' => 95, 'lng' => 2.4, 'zoom' => 6], false],
+    'not a view' => ['France', false],
+]);
+
+test('only a map opens on a view', function () {
+    expect(mapErrorsOf(['facets' => ['color' => ['source' => 'meta:color', 'view' => ['lat' => 0, 'lng' => 0, 'zoom' => 1]]]]))
+        ->toBe(['The facet "color": only a map opens on a view.']);
+});
+
 test('the map is above the results, with its area as a field of the form', function () {
     $GLOBALS['wp_locale'] = (object) ['month' => [], 'month_abbrev' => [], 'weekday' => [], 'weekday_abbrev' => [], 'meridiem' => []];
     mapEngine($this, [[], [], [], []], new \ArrayObject);
