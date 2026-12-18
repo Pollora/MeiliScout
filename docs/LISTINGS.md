@@ -94,6 +94,7 @@ A **facet**:
 | `decimals` | `0` | A range's precision |
 | `value` | `'1'` | The meta value a boolean facet counts as yes |
 | `filter_on_move` | `true` | Whether moving a [map](#map) filters on the area it shows. `false`: it only shows where the results are |
+| `icons` | none | A [map](#map)'s markers after a term of their post: `taxonomy`, `urls` (a picture by term slug), `size` (pixels, `32` or `[width, height]`) |
 
 Facets need the posts index in schema 5 (`wp meiliscout status`), which counts a term with its descendants: until a full indexation rebuilds it, listings are served without counts, with the `page` transport.
 
@@ -141,7 +142,25 @@ add_filter('meiliscout/listings/map_tiles', fn (array $tiles) => [
 ]);
 ```
 
-**Popups** show the post's image and title. `meiliscout:popup` hands over a popup's element before it opens, with its marker (`id`, `url`, `title`, `image`, `lat`, `lng`, and `metas`, the listing's `public_metas`); `meiliscout:map` hands over the Leaflet map ([Events](#events)):
+**Icons**: the markers are pins in the listing's accent color. To tell kinds of places apart, pick a taxonomy: each marker gets the class `meiliscout-map__marker--{slug}` of its post's first term in it, and the picture `urls` gives for that term, if any, in place of the pin. The pictures are `size` pixels (`32` by default, or `[width, height]`), their bottom centre on the place, and the popup opens above them:
+
+```php
+'zone' => [
+    'source' => 'geo',
+    'icons' => [
+        'taxonomy' => 'store_type',
+        'urls' => [
+            'shop' => get_theme_file_uri('img/shop.svg'),
+            'warehouse' => get_theme_file_uri('img/warehouse.svg'),
+        ],
+        'size' => [40, 40],
+    ],
+],
+```
+
+The markers then come with their posts' terms: about 40 KB more, compressed, for 1,000 markers. A term without a picture keeps the pin, with its class: `.meiliscout-map__marker--outlet::before { background: #c2410c; }` colors it. A marker's `term` is in `meiliscout:popup` too.
+
+**Popups** show the post's image and title. `meiliscout:popup` hands over a popup's element before it opens, with its marker (`id`, `url`, `title`, `image`, `lat`, `lng`, `term` (with `icons`), and `metas`, the listing's `public_metas`); `meiliscout:map` hands over the Leaflet map ([Events](#events)):
 
 ```js
 document.addEventListener( 'meiliscout:popup', ( { detail } ) => {
@@ -404,7 +423,7 @@ Turn the default look off (Settings › Listings › Default styles, or `meilisc
       a.meiliscout-listing__reset
     fieldset.meiliscout-facet.meiliscout-facet--map[data-facet]  (hidden without JavaScript)
       .meiliscout-map > .meiliscout-map__canvas   (--meiliscout-map-height)
-        .meiliscout-map__marker, .meiliscout-map__cluster, .meiliscout-map__popup (__image, __link)
+        .meiliscout-map__marker (--{term}, --picture > .meiliscout-map__icon), .meiliscout-map__cluster, .meiliscout-map__popup (__image, __link)
     .meiliscout-listing__results              (the router region: role=region, named after its page, tabindex=-1; aria-busy while loading)
       ul.meiliscout-results > li.meiliscout-result > article.meiliscout-card (__title, __meta, __excerpt)
       p.meiliscout-results__empty

@@ -101,9 +101,16 @@ test('the client gets the map the cases describe', function () {
 
 test('the markers come from the documents with a place', function () {
     $cases = listingCases('map-cases.json')['markers'];
-    $markers = Markers::fromDocuments($cases['documents'], $cases['metas']);
+    $markers = Markers::fromDocuments($cases['documents'], $cases['metas'], $cases['iconTaxonomy']);
 
     expect(json_decode((string) json_encode($markers), true))->toEqual($cases['expected']);
+});
+
+test('the markers of a map without icons have no term', function () {
+    $cases = listingCases('map-cases.json')['markers'];
+    $markers = Markers::fromDocuments($cases['documents'], $cases['metas']);
+
+    expect(array_column($markers, 'term'))->toBe(['', '']);
 });
 
 /**
@@ -202,6 +209,35 @@ test('a listing has one map, and only a map reads the places', function () {
         ->and(mapErrorsOf(['facets' => ['a' => ['source' => 'geo', 'type' => 'list']]]))->toBe(['The facet "a": a map, and only a map, reads geo.'])
         ->and(mapErrorsOf(['facets' => ['a' => ['source' => 'author', 'type' => 'map']]]))->toBe(['The facet "a": a map, and only a map, reads geo.']);
 });
+
+test('a map draws its markers after a term of their post', function () {
+    $definition = mapDefinition(['icons' => ['taxonomy' => 'category', 'urls' => ['news' => 'https://example.test/news.svg'], 'size' => [40, 48]]]);
+
+    expect(Markers::fields($definition))->toContain('taxonomies')
+        ->and($definition->map()?->icons?->toClient())->toEqual(['taxonomy' => 'category', 'urls' => (object) ['news' => 'https://example.test/news.svg'], 'size' => [40, 48]])
+        ->and(Markers::fields(mapDefinition()))->not->toContain('taxonomies');
+});
+
+test('a map\'s icons are one size, given once or as a width and a height', function (mixed $size, array $expected) {
+    $icons = mapDefinition(['icons' => ['taxonomy' => 'category', 'size' => $size]])->map()?->icons;
+
+    expect([$icons?->width, $icons?->height])->toBe($expected);
+})->with([
+    'the default' => [null, [32, 32]],
+    'a square' => [24, [24, 24]],
+    'a width and a height' => [[40, 48], [40, 48]],
+]);
+
+test('icons that cannot be drawn are refused', function (array $facet, string $error) {
+    GeoSources::declare('post', 'location', public: true);
+
+    expect(mapErrorsOf(['facets' => ['zone' => $facet]]))->toBe([$error]);
+})->with([
+    'no taxonomy' => [['source' => 'geo', 'icons' => ['urls' => []]], 'The facet "zone": icons need a taxonomy that exists (icons.taxonomy).'],
+    'not an address' => [['source' => 'geo', 'icons' => ['taxonomy' => 'category', 'urls' => ['news' => 'javascript:alert(1)']]], 'The facet "zone": the icon of "news" must be an address (http, https or a path).'],
+    'too big' => [['source' => 'geo', 'icons' => ['taxonomy' => 'category', 'size' => 500]], 'The facet "zone": icons.size must be from 1 to 128 pixels, or a width and a height.'],
+    'not a map' => [['source' => 'meta:color', 'icons' => ['taxonomy' => 'category']], 'The facet "zone": only a map has markers to draw with icons.'],
+]);
 
 test('the map is above the results, with its area as a field of the form', function () {
     $GLOBALS['wp_locale'] = (object) ['month' => [], 'month_abbrev' => [], 'weekday' => [], 'weekday_abbrev' => [], 'meridiem' => []];

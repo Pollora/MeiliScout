@@ -14,7 +14,7 @@
 	border-radius: var(--meiliscout-radius, 0.375em);
 }
 
-:where(.meiliscout-map__marker)::before {
+:where(.meiliscout-map__marker:not(.meiliscout-map__marker--picture))::before {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -24,6 +24,14 @@
 	background: var(--meiliscout-accent, #1f2937);
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 	transform: translateY(-60%) rotate(-45deg);
+}
+
+/* A term's picture stands on its place, as it is drawn */
+:where(.meiliscout-map__icon) {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: contain;
 }
 
 :where(.meiliscout-map__cluster) {

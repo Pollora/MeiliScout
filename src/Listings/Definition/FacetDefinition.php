@@ -31,6 +31,7 @@ final class FacetDefinition
      * @param  bool  $search  A field narrowing its values by their label (a list)
      * @param  'list'|'chips'  $display  Its values as boxes in a list, or as pills
      * @param  bool  $filterOnMove  A map keeps the posts of the area it shows once moved
+     * @param  MapIcons|null  $icons  A map's markers after a term of their post, null for the pin
      */
     public function __construct(
         public readonly string $key,
@@ -50,6 +51,7 @@ final class FacetDefinition
         public readonly bool $search = false,
         public readonly string $display = 'list',
         public readonly bool $filterOnMove = true,
+        public readonly ?MapIcons $icons = null,
     ) {}
 
     /**

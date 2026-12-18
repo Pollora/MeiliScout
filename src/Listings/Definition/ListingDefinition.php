@@ -402,6 +402,21 @@ final class ListingDefinition
             return null;
         }
 
+        if (isset($args['icons']) && $type !== FacetDefinition::MAP) {
+            $errors[] = sprintf('The facet "%s": only a map has markers to draw with icons.', $key);
+
+            return null;
+        }
+
+        $icons = null;
+        if (isset($args['icons'])) {
+            $icons = MapIcons::fromArgs($key, $args['icons'], $errors);
+
+            if (! $icons instanceof MapIcons) {
+                return null;
+            }
+        }
+
         if (! empty($args['search']) && $type !== FacetDefinition::LIST) {
             $errors[] = sprintf('The facet "%s": only a list has values to search.', $key);
 
@@ -466,6 +481,7 @@ final class ListingDefinition
             search: (bool) ($args['search'] ?? false),
             display: $display,
             filterOnMove: (bool) ($args['filter_on_move'] ?? true),
+            icons: $icons,
         );
     }
 }

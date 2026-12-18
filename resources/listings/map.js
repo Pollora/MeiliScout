@@ -41,6 +41,56 @@ const icon = ( name, size, html ) =>
 		html,
 	} );
 
+/**
+ * A term's class keeps only what a class name may hold.
+ *
+ * @param {string} term
+ * @return {string} The modifier, '' without a term.
+ */
+const termClass = ( term ) => {
+	const safe = String( term || '' ).replace( /[^a-z0-9_-]/gi, '' );
+	return safe ? ` meiliscout-map__marker--${ safe }` : '';
+};
+
+/**
+ * A marker's icon: the pin, or the picture of its term (MapIcons), standing on its place.
+ *
+ * @param {Object}      marker
+ * @param {Object|null} icons  taxonomy, urls by term, size.
+ * @return {Object} Leaflet's icon, and how far above the place its popup opens.
+ */
+const markerIcon = ( marker, icons ) => {
+	const url = icons?.urls?.[ marker.term ];
+	if ( ! url ) {
+		return {
+			icon: icon(
+				`marker${ termClass( marker.term ) }`,
+				MARKER_SIZE,
+				''
+			),
+			offset: POPUP_OFFSET,
+		};
+	}
+	const [ width, height ] = icons.size;
+	const picture = element( 'img', 'meiliscout-map__icon', {
+		src: url,
+		alt: '',
+		width,
+		height,
+	} );
+	return {
+		icon: leaflet.divIcon( {
+			className: `meiliscout-map__marker meiliscout-map__marker--picture${ termClass(
+				marker.term
+			) }`,
+			iconSize: [ width, height ],
+			iconAnchor: [ width / 2, height ],
+			html: picture,
+		} ),
+		offset: [ 0, -height ],
+	};
+};
+
 const element = ( tag, className, properties = {} ) =>
 	Object.assign( document.createElement( tag ), {
 		className,
@@ -80,6 +130,7 @@ const popupContent = ( marker ) => {
  * @param {Function}      options.clusterLabel A number of posts, as text.
  * @param {Function|null} options.onMove       Told the area the visitor moved the map to; null: the map does not filter.
  * @param {Function}      options.onPopup      Told a marker and its popup's content, before it opens.
+ * @param {Object|null}   options.icons        The markers' pictures by term (MapIcons), null for the pin.
  * @param {Function}      options.TileLayer    Leaflet's, or one made from it.
  * @return {{instance: Object, update: Function, remove: Function}} The map.
  */
@@ -91,6 +142,7 @@ export function createMap(
 		clusterLabel,
 		onMove,
 		onPopup,
+		icons = null,
 		TileLayer = leaflet.TileLayer,
 	}
 ) {
@@ -210,10 +262,11 @@ export function createMap(
 	} );
 	observer.observe( canvas );
 
-	const layerOf = ( marker ) =>
-		leaflet
+	const layerOf = ( marker ) => {
+		const { icon: markerIconOf, offset } = markerIcon( marker, icons );
+		return leaflet
 			.marker( [ marker.lat, marker.lng ], {
-				icon: icon( 'marker', MARKER_SIZE, '' ),
+				icon: markerIconOf,
 				title: marker.title,
 				autoPanOnFocus: false,
 			} )
@@ -224,10 +277,11 @@ export function createMap(
 					return popup;
 				},
 				{
-					offset: POPUP_OFFSET,
+					offset,
 					autoPanPaddingTopLeft: POPUP_MARGIN,
 				}
 			);
+	};
 
 	map.on( 'popupopen', ( { popup } ) => {
 		popup

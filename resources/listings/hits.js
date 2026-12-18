@@ -165,13 +165,24 @@ const metasOf = ( document, keys ) =>
 	);
 
 /**
+ * The slug of a document's first term in a taxonomy, '' without one.
+ *
+ * @param {Object} document
+ * @param {string} taxonomy
+ * @return {string} The slug.
+ */
+const firstTerm = ( document, taxonomy ) =>
+	String( document.taxonomies?.[ taxonomy ]?.[ 0 ]?.slug ?? '' );
+
+/**
  * A map's markers from the documents: Markers::fromDocuments().
  *
- * @param {Object[]} documents Hits.
- * @param {string[]} metas     The listing's public meta keys.
+ * @param {Object[]} documents    Hits.
+ * @param {string[]} metas        The listing's public meta keys.
+ * @param {string}   iconTaxonomy The taxonomy whose term picks a marker's icon, if any.
  * @return {Object[]} The markers.
  */
-export const markersFromDocuments = ( documents, metas ) =>
+export const markersFromDocuments = ( documents, metas, iconTaxonomy ) =>
 	documents
 		.filter( ( document ) => document._geo )
 		.map( ( document ) => ( {
@@ -181,6 +192,7 @@ export const markersFromDocuments = ( documents, metas ) =>
 			image: String( document.thumbnail?.url ?? '' ),
 			lat: Number( document._geo.lat ),
 			lng: Number( document._geo.lng ),
+			term: iconTaxonomy ? firstTerm( document, iconTaxonomy ) : '',
 			metas: metasOf( document, metas ),
 		} ) );
 

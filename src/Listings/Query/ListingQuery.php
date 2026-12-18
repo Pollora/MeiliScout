@@ -242,7 +242,7 @@ final class ListingQuery
         $markers = [];
 
         if ($markersSearches !== []) {
-            $markers = Markers::fromDocuments((array) (array_pop($results)['hits'] ?? []), $definition->publicMetas);
+            $markers = Markers::fromDocuments((array) (array_pop($results)['hits'] ?? []), $definition->publicMetas, $definition->map()?->icons?->taxonomy);
             array_pop($searches);
         }
 

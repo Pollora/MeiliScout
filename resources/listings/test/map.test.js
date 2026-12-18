@@ -44,8 +44,17 @@ describe( 'map cases', () => {
 	);
 
 	test( 'the markers come from the documents with a place', () => {
-		const { documents, metas, expected } = fixture.markers;
-		expect( markersFromDocuments( documents, metas ) ).toEqual( expected );
+		const { documents, metas, iconTaxonomy, expected } = fixture.markers;
+		expect(
+			markersFromDocuments( documents, metas, iconTaxonomy )
+		).toEqual( expected );
+	} );
+
+	test( 'the markers of a map without icons have no term', () => {
+		const { documents, metas } = fixture.markers;
+		expect(
+			markersFromDocuments( documents, metas ).map( ( m ) => m.term )
+		).toEqual( [ '', '' ] );
 	} );
 
 	test( 'a map that only shows ignores an area', () => {

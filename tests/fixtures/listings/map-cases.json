@@ -1,5 +1,5 @@
 {
-    "about": "A map facet (source geo): its area in the URL, the state and the filter, in MapArea/FacetClauses/FacetPlan (PHP) and area.js/codec.js/plan.js (JS); its markers from the documents, in Markers (PHP) and hits.js (JS).",
+    "about": "A map facet (source geo): its area in the URL, the state and the filter, in MapArea/FacetClauses/FacetPlan (PHP) and area.js/codec.js/plan.js (JS); its markers from the documents, the term picking their icon, in Markers (PHP) and hits.js (JS).",
     "facet": {
         "key": "zone",
         "param": "zone",
@@ -54,6 +54,7 @@
     ],
     "markers": {
         "metas": ["color", "price"],
+        "iconTaxonomy": "store_type",
         "documents": [
             {
                 "ID": 7,
@@ -61,6 +62,7 @@
                 "post_title": "Lyon &amp; co",
                 "thumbnail": { "url": "https://example.test/lyon.jpg", "width": 150, "height": 150, "alt": "" },
                 "_geo": { "lat": 45.764, "lng": 4.8357 },
+                "taxonomies": { "store_type": [{ "term_id": 3, "slug": "bakery", "name": "Bakery" }, { "term_id": 4, "slug": "deli", "name": "Deli" }] },
                 "metas": { "color": ["red", "blue"] }
             },
             { "ID": 8, "url": "https://example.test/nowhere/", "post_title": "Nowhere", "thumbnail": null, "_geo": null },
@@ -74,6 +76,7 @@
                 "image": "https://example.test/lyon.jpg",
                 "lat": 45.764,
                 "lng": 4.8357,
+                "term": "bakery",
                 "metas": { "color": ["red", "blue"], "price": "" }
             },
             {
@@ -83,6 +86,7 @@
                 "image": "",
                 "lat": 48.39,
                 "lng": -4.5,
+                "term": "",
                 "metas": { "color": "", "price": "12" }
             }
         ]

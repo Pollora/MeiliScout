@@ -54,6 +54,7 @@ final class Store
             if ($facet->isMap()) {
                 $facets[$facet->key]['markers'] = $result->facets[$facet->key]['markers'] ?? [];
                 $facets[$facet->key]['area'] = MapArea::format($state->areaOf($facet->key));
+                $facets[$facet->key]['icons'] = $facet->icons?->toClient();
             }
         }
 

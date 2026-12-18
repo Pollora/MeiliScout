@@ -73,6 +73,6 @@ final class MapPreview
             return [];
         }
 
-        return Markers::fromDocuments((array) ($results[0]['hits'] ?? []), $definition->publicMetas);
+        return Markers::fromDocuments((array) ($results[0]['hits'] ?? []), $definition->publicMetas, $definition->map()?->icons?->taxonomy);
     }
 }

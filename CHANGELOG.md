@@ -20,6 +20,7 @@
 ### Listings
 
 - New facet: a **map** (`'zone' => ['source' => 'geo']`, *Place, on a map* in the editor's Facet block) for post types whose places are declared `public` with `meiliscout_register_geo()`. Moving it filters the results and the other facets' counts on the area it shows (`filter_on_move => false`: it only shows them), and the area is in the URL (`?zone=north,east,south,west`, `noindex`). Leaflet and its groups of markers load only once a map comes near the screen; the tiles are OpenStreetMap's, or the ones of the `meiliscout/listings/map_tiles` filter. The editor previews it with its markers. New DOM events: `meiliscout:map`, `meiliscout:popup`. Places need a full indexation. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- A map's markers can follow a term of their post (`'icons' => ['taxonomy' => 'store_type', 'urls' => [slug => address], 'size' => [40, 40]]`): each marker gets the class `meiliscout-map__marker--{slug}`, and the picture given for its term in place of the pin, standing on its place. Markers carry `term` (the slug, `''` without icons), also in `meiliscout:popup`. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
 - The client's template is version 5: pages a full-page cache kept from before work by loading the page, until it is purged.
 
 ### Documentation

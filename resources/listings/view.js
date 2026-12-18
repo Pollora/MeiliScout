@@ -24,7 +24,7 @@ import {
 	parseUrl,
 	url as urlOf,
 } from './codec';
-import { counts, markers, read, results, withOverflow } from './plan';
+import { counts, mapOf, markers, read, results, withOverflow } from './plan';
 import {
 	formatDate,
 	hitFromDocument,
@@ -715,6 +715,7 @@ const { state, actions } = store( NAMESPACE, {
 						}
 						const map = createMap( ref, {
 							tiles: state.mapTiles,
+							icons: entry.icons,
 							labels: state.i18n,
 							clusterLabel: resultsCount,
 							onMove: field ? onMove : null,
@@ -1001,6 +1002,8 @@ async function countFacets( listing, next, signal ) {
 function countSearches( listing, next ) {
 	const counting = counts( listing.template, next );
 	const placing = markers( listing.template, next );
+	const iconTaxonomy =
+		listing.facets[ mapOf( listing.template )?.key ]?.icons?.taxonomy;
 
 	return {
 		searches: [ ...counting, ...placing ],
@@ -1009,7 +1012,8 @@ function countSearches( listing, next ) {
 			markers: placing.length
 				? markersFromDocuments(
 						answers[ counting.length ]?.hits || [],
-						listing.template.publicMetas
+						listing.template.publicMetas,
+						iconTaxonomy
 				  )
 				: [],
 		} ),

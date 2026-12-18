@@ -147,6 +147,15 @@ export const counts = ( template, state ) => {
 };
 
 /**
+ * A listing's map facet: ListingDefinition::map().
+ *
+ * @param {Object} template
+ * @return {Object|undefined} The facet.
+ */
+export const mapOf = ( template ) =>
+	template.facets.find( ( facet ) => facet.type === 'map' );
+
+/**
  * The search of a map's markers, whatever area it shows:
  * FacetPlan::markers(). None without a map, or a place in the index.
  *
@@ -155,7 +164,7 @@ export const counts = ( template, state ) => {
  * @return {Object[]} The multi-search queries, one at most.
  */
 export const markers = ( template, state ) => {
-	const map = template.facets.find( ( facet ) => facet.type === 'map' );
+	const map = mapOf( template );
 	if ( ! map?.placed ) {
 		return [];
 	}
