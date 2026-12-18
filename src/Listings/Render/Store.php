@@ -58,6 +58,7 @@ final class Store
                 $facets[$facet->key]['area'] = MapArea::format($state->areaOf($facet->key));
                 $facets[$facet->key]['icons'] = $facet->icons?->toClient();
                 $facets[$facet->key]['view'] = self::mapView($facet, $definition);
+                $facets[$facet->key]['popupFromResults'] = $facet->popupFromResults;
             }
         }
 

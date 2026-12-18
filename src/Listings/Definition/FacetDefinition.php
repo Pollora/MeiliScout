@@ -33,6 +33,7 @@ final class FacetDefinition
      * @param  bool  $filterOnMove  A map keeps the posts of the area it shows once moved
      * @param  MapIcons|null  $icons  A map's markers after a term of their post, null for the pin
      * @param  MapView|null  $view  Where a map opens while nothing filters the listing, null: around its markers
+     * @param  bool  $popupFromResults  A click on a result opens its marker's popup on the map
      */
     public function __construct(
         public readonly string $key,
@@ -54,6 +55,7 @@ final class FacetDefinition
         public readonly bool $filterOnMove = true,
         public readonly ?MapIcons $icons = null,
         public readonly ?MapView $view = null,
+        public readonly bool $popupFromResults = false,
     ) {}
 
     /**

@@ -553,7 +553,7 @@ final class Renderer
             if (! $post instanceof \WP_Post) {
                 continue;
             }
-            $html .= '<li class="meiliscout-result">'.Cards::render($post, $result->definition).'</li>';
+            $html .= sprintf('<li class="meiliscout-result" data-meiliscout-id="%d">', $post->ID).Cards::render($post, $result->definition).'</li>';
         }
         wp_reset_postdata();
 
@@ -568,7 +568,7 @@ final class Renderer
     {
         return sprintf(
             '<p class="meiliscout-results__empty" data-wp-bind--hidden="state.hasHits">%s</p>'
-            .'<ul class="meiliscout-results" role="list" data-wp-bind--hidden="!state.hasHits"><template data-wp-each--hit="state.hits" data-wp-each-key="context.hit.id"><li class="meiliscout-result">%s</li></template></ul>',
+            .'<ul class="meiliscout-results" role="list" data-wp-bind--hidden="!state.hasHits"><template data-wp-each--hit="state.hits" data-wp-each-key="context.hit.id"><li class="meiliscout-result" data-wp-bind--data-meiliscout-id="context.hit.id">%s</li></template></ul>',
             esc_html__('No results match these filters.', 'meiliscout'),
             self::clientCard($result->definition)
         );

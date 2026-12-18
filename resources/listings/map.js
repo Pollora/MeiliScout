@@ -132,7 +132,7 @@ const popupContent = ( marker ) => {
  * @param {Function}      options.onPopup      Told a marker and its popup's content, before it opens.
  * @param {Object|null}   options.icons        The markers' pictures by term (MapIcons), null for the pin.
  * @param {Function}      options.TileLayer    Leaflet's, or one made from it.
- * @return {{instance: Object, update: Function, remove: Function}} The map.
+ * @return {{instance: Object, update: Function, openMarker: Function, remove: Function}} The map.
  */
 export function createMap(
 	container,
@@ -181,6 +181,8 @@ export function createMap(
 
 	// Moves of ours, and the one a popup opening near an edge makes, do not filter
 	let quiet = false;
+	// Zooming to a marker asked for (openMarker()) moves the map several times
+	let opening = false;
 	let timer = null;
 	const quietly = ( move ) => {
 		quiet = true;
@@ -233,7 +235,7 @@ export function createMap(
 		quiet = true;
 	} );
 	map.on( 'moveend', () => {
-		if ( quiet || ! onMove ) {
+		if ( quiet || opening || ! onMove ) {
 			quiet = false;
 			return;
 		}
@@ -266,6 +268,9 @@ export function createMap(
 		fit();
 	} );
 	observer.observe( canvas );
+
+	/** The markers shown, by post id. */
+	const layers = new Map();
 
 	const layerOf = ( marker ) => {
 		const { icon: markerIconOf, offset } = markerIcon( marker, icons );
@@ -316,7 +321,11 @@ export function createMap(
 			if ( otherMarkers ) {
 				shownMarkers = key;
 				clusters.clearLayers();
-				clusters.addLayers( markers.map( layerOf ) );
+				layers.clear();
+				markers.forEach( ( marker ) =>
+					layers.set( marker.id, layerOf( marker ) )
+				);
+				clusters.addLayers( [ ...layers.values() ] );
 			}
 			if ( otherArea ) {
 				shownArea = area;
@@ -332,6 +341,26 @@ export function createMap(
 			) {
 				fit();
 			}
+		},
+
+		/**
+		 * Zooms to a post's marker, out of its group, and opens its popup,
+		 * without filtering on the area that shows it.
+		 *
+		 * @param {number} id A post id.
+		 * @return {boolean} Whether the map has a marker for it.
+		 */
+		openMarker( id ) {
+			const layer = layers.get( Number( id ) );
+			if ( ! layer ) {
+				return false;
+			}
+			opening = true;
+			clusters.zoomToShowLayer( layer, () => {
+				layer.openPopup();
+				opening = false;
+			} );
+			return true;
 		},
 
 		remove() {

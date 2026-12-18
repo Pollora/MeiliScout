@@ -139,6 +139,17 @@ it('sends a map the view it opens on, or the one a site works out', function (ar
     'the site\'s, not a view' => [[], ['lat' => 'here', 'zoom' => 6], null],
 ]);
 
+it('tells a map whether a click on a result opens its popup', function (array $map, bool $expected) {
+    GeoSources::declare('post', 'location', public: true);
+    Store::add(listingResult(definition(['facets' => ['zone' => ['source' => 'geo', ...$map]]])), BASE);
+    $calls = wpCalls('wp_interactivity_state');
+
+    expect(end($calls)[1]['listings']['projects']['facets']['zone']['popupFromResults'])->toBe($expected);
+})->with([
+    'by default, no' => [[], false],
+    'asked for' => [['popup_from_results' => true], true],
+]);
+
 it('sends the choices as objects, also when there is none', function () {
     $listing = added()['listings']['projects'];
 

@@ -700,6 +700,7 @@ const { state, actions } = store( NAMESPACE, {
 				}
 			} );
 			let removed = false;
+			let stopListening = () => {};
 
 			const stopWaiting = whenNear( ref, () => {
 				import( /* webpackChunkName: "listings/map" */ './map' ).then(
@@ -726,10 +727,14 @@ const { state, actions } = store( NAMESPACE, {
 							entry.area,
 							openingView( listing, entry )
 						);
+						if ( entry.popupFromResults ) {
+							stopListening = openPopupsFromResults( id, map );
+						}
 						emit( id, 'meiliscout:map', {
 							facet,
 							map: map.instance,
 							leaflet,
+							openMarker: map.openMarker,
 						} );
 					}
 				);
@@ -738,6 +743,7 @@ const { state, actions } = store( NAMESPACE, {
 			return () => {
 				removed = true;
 				stopWaiting();
+				stopListening();
 				maps.get( ref )?.remove();
 				maps.delete( ref );
 			};
@@ -855,6 +861,45 @@ function rangeLabel( min, max ) {
  * @return {boolean} Whether the client can move this listing.
  */
 /**
+ * A listing's results: the router region a fragment replaces.
+ *
+ * @param {string} id
+ * @return {HTMLElement|null} The region.
+ */
+const resultsRegion = ( id ) =>
+	document.getElementById( `meiliscout-listing-${ id }-results` );
+
+/** What a click on a result is for rather than for its marker. */
+const INTERACTIVE = 'a, button, input, select, textarea, label';
+
+/**
+ * A click on a result, but not on one of its links or fields, opens its
+ * marker's popup, the map brought into sight.
+ *
+ * @param {string} id  The listing.
+ * @param {Object} map Its map (createMap()).
+ * @return {Function} Stops listening.
+ */
+function openPopupsFromResults( id, map ) {
+	const onClick = ( event ) => {
+		const result = event.target.closest( '[data-meiliscout-id]' );
+		if (
+			! result ||
+			event.target.closest( INTERACTIVE ) ||
+			! resultsRegion( id )?.contains( result ) ||
+			! map.openMarker( result.dataset.meiliscoutId )
+		) {
+			return;
+		}
+		map.instance
+			.getContainer()
+			.scrollIntoView( { block: 'nearest', behavior: 'smooth' } );
+	};
+	document.addEventListener( 'click', onClick );
+	return () => document.removeEventListener( 'click', onClick );
+}
+
+/**
  * After a page link: the focus on the new page of results, scrolled into view
  * when its top went past the screen's. The link clicked is gone with the
  * region it was in.
@@ -862,9 +907,7 @@ function rangeLabel( min, max ) {
  * @param {string} id
  */
 function focusResults( id ) {
-	const region = document.getElementById(
-		`meiliscout-listing-${ id }-results`
-	);
+	const region = resultsRegion( id );
 	if ( ! region ) {
 		return;
 	}

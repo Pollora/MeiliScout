@@ -430,6 +430,12 @@ final class ListingDefinition
             return null;
         }
 
+        if (isset($args['popup_from_results']) && $type !== FacetDefinition::MAP) {
+            $errors[] = sprintf('The facet "%s": only a map has popups to open from the results.', $key);
+
+            return null;
+        }
+
         if (! empty($args['search']) && $type !== FacetDefinition::LIST) {
             $errors[] = sprintf('The facet "%s": only a list has values to search.', $key);
 
@@ -496,6 +502,7 @@ final class ListingDefinition
             filterOnMove: (bool) ($args['filter_on_move'] ?? true),
             icons: $icons,
             view: $view,
+            popupFromResults: (bool) ($args['popup_from_results'] ?? false),
         );
     }
 }

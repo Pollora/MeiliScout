@@ -259,6 +259,11 @@ test('only a map opens on a view', function () {
         ->toBe(['The facet "color": only a map opens on a view.']);
 });
 
+test('only a map has popups to open from the results', function () {
+    expect(mapErrorsOf(['facets' => ['color' => ['source' => 'meta:color', 'popup_from_results' => true]]]))
+        ->toBe(['The facet "color": only a map has popups to open from the results.']);
+});
+
 test('the map is above the results, with its area as a field of the form', function () {
     $GLOBALS['wp_locale'] = (object) ['month' => [], 'month_abbrev' => [], 'weekday' => [], 'weekday_abbrev' => [], 'meridiem' => []];
     mapEngine($this, [[], [], [], []], new \ArrayObject);
