@@ -72,7 +72,7 @@ final class SearchPreviewController extends Controller
 
             return [
                 'id' => $id,
-                'title' => $post ? wp_strip_all_tags(get_the_title($post)) : '#'.$id,
+                'title' => $post ? html_entity_decode(wp_strip_all_tags(get_the_title($post)), ENT_QUOTES | ENT_HTML5, 'UTF-8') : '#'.$id,
                 'type' => $post ? $post->post_type : '',
                 'status' => $post ? $post->post_status : '',
             ];

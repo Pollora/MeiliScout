@@ -169,6 +169,17 @@ it('runs the compared queries as the user testing, whatever the arguments say', 
         ->and($data)->toHaveKeys(['outcome', 'reason', 'notes', 'mysql', 'meilisearch', 'params']);
 });
 
+it('displays decoded post titles in both query results', function () {
+    wpStub('WP_Query', [42]);
+    wpStub('get_post', (object) ['ID' => 42, 'post_type' => 'post', 'post_status' => 'publish']);
+    wpStub('get_the_title', '<em>L&#8217;Hirondelle</em> &amp; Co');
+
+    $data = (new SearchPreviewController)->wpQuery(new \WP_REST_Request(['args' => ['p' => 42]]))->get_data();
+
+    expect($data['mysql']['posts'][0]['title'])->toBe("L\u{2019}Hirondelle & Co")
+        ->and($data['meilisearch']['posts'][0]['title'])->toBe("L\u{2019}Hirondelle & Co");
+});
+
 it('compares term queries when asked', function () {
     // The stand-in WP_Term_Query has no query(): a term comparison errors where a post one does not
     $data = (new SearchPreviewController)->wpQuery(new \WP_REST_Request(['args' => ['_user' => 1], 'kind' => 'terms', 'mode' => 'count']))->get_data();

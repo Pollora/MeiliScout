@@ -1822,7 +1822,11 @@ if (! class_exists('WP_Query', false)) {
 
         public bool $is_post_type_archive = false;
 
-        public function __construct(public array $query_vars = []) {}
+        public function __construct(public array $query_vars = [])
+        {
+            $this->posts = wpAnswer('WP_Query', [$query_vars], []);
+            $this->post_count = $this->found_posts = count($this->posts);
+        }
 
         public function get($key, $default = '')
         {
