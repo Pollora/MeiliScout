@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## [3.3.0](https://github.com/Pollora/MeiliScout/releases/tag/3.3.0) - 2026-12-18
+## [3.3.0](https://github.com/Pollora/MeiliScout/releases/tag/3.3.0) - 2026-12-28
 
 ### Security
 
