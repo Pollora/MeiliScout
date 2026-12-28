@@ -7,6 +7,7 @@
 ### Security
 
 - The bundled `symfony/http-client` is updated to 7.4.27, which fixes request smuggling advisories.
+- The locked `nesbot/carbon` (3.17.0), `twig/twig` (3.32.1), `jsdom` (29.1.1) and `domutils` (4.1.2) leave their advisories behind. These are development tools only: none of them is shipped in the plugin.
 
 ### Indexing
 
