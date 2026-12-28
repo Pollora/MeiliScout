@@ -8,6 +8,7 @@ use Meilisearch\Client;
 use Meilisearch\Exceptions\ApiException;
 use Pollora\MeiliScout\Services\IndexNames;
 use Pollora\MeiliScout\Services\MeilisearchUnavailableException;
+use Pollora\MeiliScout\Services\PostInclusion;
 use Pollora\MeiliScout\Services\PostSingleIndexer;
 
 require_once __DIR__.'/indexingDoubles.php';
@@ -65,6 +66,14 @@ test('a post that left the indexable statuses is removed from the index', functi
     expect($indexer->indexPost(new \WP_Post(7, 'post', 'Hello', $status)))->toBeTrue()
         ->and($calls)->toBe([['delete', POSTS, 7]]);
 })->with(['draft', 'trash', 'private']);
+
+test('a post of an indexed type and status the site leaves out is removed from the index', function () {
+    $GLOBALS['filters'][PostInclusion::HOOK] = false;
+    $indexer = postIndexerOn(fakeEngine($this, $calls, existing: [POSTS]));
+
+    expect($indexer->indexPost(new \WP_Post(7)))->toBeTrue()
+        ->and($calls)->toBe([['delete', POSTS, 7]]);
+});
 
 test('a post of a type that is not indexed is left alone', function () {
     $indexer = postIndexerOn(fakeEngine($this, $calls));

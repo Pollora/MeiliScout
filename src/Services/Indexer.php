@@ -14,6 +14,7 @@ use Meilisearch\Exceptions\ApiException;
 use Pollora\MeiliScout\Config\SearchableAttributes;
 use Pollora\MeiliScout\Config\Settings;
 use Pollora\MeiliScout\Contracts\Indexable;
+use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Indexables\PostIndexable;
 use Pollora\MeiliScout\Indexables\TaxonomyIndexable;
 
@@ -106,6 +107,10 @@ class Indexer
         $migrating = array_intersect(IndexNames::pendingBases(), $bases);
 
         IndexNames::activate($bases);
+
+        if (in_array('posts', $bases, true)) {
+            $this->recordIndexedGeo();
+        }
 
         /**
          * Fires once searches moved to the indexes a full indexation built.
@@ -318,6 +323,17 @@ class Indexer
             $changes['statuses'] = [
                 'added' => array_values(array_diff($statuses, $lastStatuses)),
                 'removed' => array_values(array_diff($lastStatuses, $statuses)),
+            ];
+        }
+
+        // The places of the posts: the index has `_geo` only once a full indexation wrote it
+        $geo = GeoSources::signature();
+        $lastGeo = GeoSources::indexed();
+        if (array_diff($geo, $lastGeo) !== [] || array_diff($lastGeo, $geo) !== []) {
+            $hasChanged = true;
+            $changes['geo'] = [
+                'added' => array_values(array_diff($geo, $lastGeo)),
+                'removed' => array_values(array_diff($lastGeo, $geo)),
             ];
         }
 
@@ -887,10 +903,25 @@ class Indexer
             'term_meta_keys' => Settings::get(TaxonomyIndexable::META_KEYS_SETTING, []),
             'searchable' => SearchableAttributes::configured(),
             'statuses' => PostIndexable::indexableStatuses(),
+            // Written once the documents are: until then, the places of the last finished run
+            'geo' => GeoSources::indexed(),
             'last_indexed' => current_time('mysql'),
         ];
 
         update_option('meiliscout/last_indexing_structure', $structure);
+    }
+
+    /**
+     * Records the places every post document now has, which lets geo queries read them (GeoSources::indexedFor()).
+     */
+    private function recordIndexedGeo(): void
+    {
+        $structure = get_option('meiliscout/last_indexing_structure', []);
+
+        update_option('meiliscout/last_indexing_structure', [
+            ...(is_array($structure) ? $structure : []),
+            'geo' => GeoSources::signature(),
+        ]);
     }
 
     /**

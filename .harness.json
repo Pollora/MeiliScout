@@ -5,6 +5,11 @@
         "phpstan_level": 8,
         "phpstan_baseline": 0,
         "coverage": 92,
-        "type_coverage": 98.2
+        "type_coverage": 98.3
+    },
+    "mutation": {
+        "scope": "changed-relative",
+        "max_files": 20,
+        "max_minutes": 110
     }
 }

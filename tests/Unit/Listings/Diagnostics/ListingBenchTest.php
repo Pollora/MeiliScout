@@ -50,7 +50,7 @@ PHP);
     $socket = stream_socket_server('tcp://127.0.0.1:0');
     $address = stream_socket_get_name($socket, false);
     fclose($socket);
-    $process = proc_open([PHP_BINARY, '-S', $address, $dir.'/router.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+    $process = proc_open([PHP_BINARY, '-S', $address, $dir.'/router.php'], [1 => ['null'], 2 => ['null']], $pipes);
 
     // Refused connections warn until the server listens
     set_error_handler(fn (): bool => true);

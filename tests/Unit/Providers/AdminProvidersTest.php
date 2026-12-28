@@ -96,7 +96,9 @@ it('adds the admin page for administrators', function () {
 
     expect(array_keys($GLOBALS['actions']))->toBe(['init', 'admin_menu', 'admin_enqueue_scripts', 'rest_api_init'])
         ->and(array_slice(wpCalls('add_menu_page')[0], 0, 4))->toBe(['MeiliScout', 'MeiliScout', 'manage_options', 'meiliscout'])
-        ->and(wpCalls('add_menu_page')[0][4])->toBe([$provider, 'render']);
+        ->and(wpCalls('add_menu_page')[0][4])->toBe([$provider, 'render'])
+        ->and(wpCalls('add_menu_page')[0][5])->toStartWith('data:image/svg+xml;base64,')
+        ->and(base64_decode(substr((string) wpCalls('add_menu_page')[0][5], strlen('data:image/svg+xml;base64,'))))->toStartWith('<svg');
 });
 
 it('prints the element the app mounts on', function () {

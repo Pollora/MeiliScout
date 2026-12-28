@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9111901cee06376b8fbab1108006c41c",
+    "content-hash": "808e2f7236a08ce9d2514d42208140c0",
     "packages": [
         {
             "name": "meilisearch/meilisearch-php",
@@ -4282,16 +4282,16 @@
         },
         {
             "name": "pollora/harness",
-            "version": "v0.1.46",
+            "version": "v0.1.55",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Pollora/harness.git",
-                "reference": "d9ba4e56290f40f18cb6ab4e8e0579c9b021a873"
+                "reference": "6a97886a844f0014c5d62dd1ca537f96532ee9e2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Pollora/harness/zipball/d9ba4e56290f40f18cb6ab4e8e0579c9b021a873",
-                "reference": "d9ba4e56290f40f18cb6ab4e8e0579c9b021a873",
+                "url": "https://api.github.com/repos/Pollora/harness/zipball/6a97886a844f0014c5d62dd1ca537f96532ee9e2",
+                "reference": "6a97886a844f0014c5d62dd1ca537f96532ee9e2",
                 "shasum": ""
             },
             "require": {
@@ -4349,9 +4349,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Pollora/harness/issues",
-                "source": "https://github.com/Pollora/harness/tree/v0.1.46"
+                "source": "https://github.com/Pollora/harness/tree/v0.1.55"
             },
-            "time": "2026-12-07T10:42:19+00:00"
+            "time": "2026-12-11T16:16:20+00:00"
         },
         {
             "name": "psr/clock",
@@ -6456,16 +6456,16 @@
         },
         {
             "name": "symfony/translation",
-            "version": "v7.4.24",
+            "version": "v7.4.27",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/translation.git",
-                "reference": "13b07cbe2823133c0b7ba76ebdf6d6aa57d1e546"
+                "reference": "eb1d8e1e09af0885141e09032d7b252ba617d0cc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/translation/zipball/13b07cbe2823133c0b7ba76ebdf6d6aa57d1e546",
-                "reference": "13b07cbe2823133c0b7ba76ebdf6d6aa57d1e546",
+                "url": "https://api.github.com/repos/symfony/translation/zipball/eb1d8e1e09af0885141e09032d7b252ba617d0cc",
+                "reference": "eb1d8e1e09af0885141e09032d7b252ba617d0cc",
                 "shasum": ""
             },
             "require": {
@@ -6532,7 +6532,7 @@
             "description": "Provides tools to internationalize your application",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/translation/tree/v7.4.24"
+                "source": "https://github.com/symfony/translation/tree/v7.4.27"
             },
             "funding": [
                 {
@@ -6552,7 +6552,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T16:16:03+00:00"
+            "time": "2026-12-15T10:30:49+00:00"
         },
         {
             "name": "symfony/translation-contracts",
