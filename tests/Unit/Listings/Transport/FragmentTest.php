@@ -153,3 +153,40 @@ it('refuses a URL that is not a path of the site', function (string $url) {
         ->and($response->get_error_data())->toBe(['status' => 400])
         ->and(wpCalls('add_filter'))->toBe([]);
 })->with(['', 'news/', 'https://example.test', 'https://example.test//other.example.test/', 'javascript:alert(1)']);
+
+function heldListing(\WP_Post $post): void
+{
+    DefinitionRegistry::declare('block-abc', ['post_types' => ['post'], 'transport' => 'client', 'client_card' => '<h2></h2>']);
+    $GLOBALS['wp_options']['meiliscout/block_listings'] = ['block-abc' => ['post' => $post->ID, 'args' => []]];
+    $GLOBALS['posts'][$post->ID] = $post;
+    wpStub('parse_blocks', [['blockName' => 'meiliscout/listing', 'attrs' => ['listingId' => 'abc'], 'innerBlocks' => []]]);
+    wpStub('render_block', '<div>the block again</div>');
+}
+
+it('hides the listing of a post the visitor cannot read', function (\WP_Post $post) {
+    heldListing($post);
+    $GLOBALS['capabilities'] = [];
+
+    $response = RestController::fragment(new \WP_REST_Request(['id' => 'block-abc', 'url' => '/page/']));
+
+    expect($response)->toBeInstanceOf(\WP_Error::class)
+        ->and($response->get_error_data())->toBe(['status' => 404])
+        ->and(wpCalls('render_block'))->toBe([]);
+})->with([
+    'a draft' => [new \WP_Post(7, 'page', post_status: 'draft')],
+    'a private page' => [new \WP_Post(7, 'page', post_status: 'private')],
+    'behind a password' => [new \WP_Post(7, 'page', post_password: 'secret')],
+]);
+
+it('serves a restricted page\'s listing to who may read it, out of shared caches', function (\WP_Post $post, string $capability) {
+    heldListing($post);
+    $GLOBALS['capabilities'] = [$capability];
+
+    $served = served(['id' => 'block-abc', 'url' => '/page/']);
+
+    expect($served['html'])->toContain('<div>the block again</div>')
+        ->and($served['headers'])->toContain('Cache-Control: private, no-store');
+})->with([
+    'a draft, to who reads it' => [new \WP_Post(7, 'page', post_status: 'draft'), 'read_post'],
+    'a password, to who edits it' => [new \WP_Post(7, 'page', post_password: 'secret'), 'edit_post'],
+]);

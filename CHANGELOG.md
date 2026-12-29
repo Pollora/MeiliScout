@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## [3.3.1](https://github.com/Pollora/MeiliScout/releases/tag/3.3.1) - 2026-12-29
+
+### Security
+
+- A post can no longer take over the definition of a listing held by a post its author cannot edit.
+- The fragment of a block listing is only served to who can read the post holding it.
+- An author facet only names accounts with published posts.
+- The results URL of a suggest field must be a path or an http(s) URL.
+- The query preview ignores the private `_` arguments of the check command.
+- The saved keys never go to another host: the connection test takes typed keys for one, and saving a new
+  instance URL asks for the keys again. While a key comes from a constant or the environment, the URL
+  cannot be changed from the admin.
+- A listing already taken over before the update stays so: trash the post that reused its id, then save the
+  page of the listing.
+
 ## [3.3.0](https://github.com/Pollora/MeiliScout/releases/tag/3.3.0) - 2026-12-28
 
 ### Security
@@ -36,6 +51,7 @@
 - `ListingBenchTest` starts its test server with `['null']` descriptors instead of `['file', '/dev/null', 'w']`. With the file descriptors, `proc_open()` failed with "posix_spawn() failed: Bad file descriptor" when Pest mutated the code (the mutation gate), so five tests of this file failed on every mutant. The assertions are unchanged.
 - The JavaScript unit tests run again: `npm run test:js` uses Vitest 5, as `@wordpress/scripts` 37 expects, in jsdom like before.
 
+||||||| parent of 4170880 (docs: changelog of 3.2.4)
 ## [3.2.3](https://github.com/Pollora/MeiliScout/releases/tag/3.2.3) - 2026-12-10
 
 ### Fixes

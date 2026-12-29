@@ -71,6 +71,7 @@ if (! class_exists('WP_Post', false)) {
             public string $post_password = '',
             public int $post_parent = 0,
             public string $post_mime_type = '',
+            public int $post_author = 0,
         ) {}
     }
 }
@@ -206,5 +207,26 @@ if (! function_exists('current_time')) {
     function current_time($type, $gmt = 0)
     {
         return $type === 'mysql' ? gmdate('Y-m-d H:i:s') : time();
+    }
+}
+
+if (! function_exists('user_can')) {
+    function user_can($user, $capability, ...$args)
+    {
+        return wpAnswer('user_can', func_get_args(), false);
+    }
+}
+
+if (! function_exists('is_post_status_viewable')) {
+    function is_post_status_viewable($status)
+    {
+        return wpAnswer('is_post_status_viewable', func_get_args(), $status === 'publish');
+    }
+}
+
+if (! function_exists('post_password_required')) {
+    function post_password_required($post)
+    {
+        return wpAnswer('post_password_required', func_get_args(), $post->post_password !== '');
     }
 }
