@@ -34,6 +34,7 @@ test('an option of the field with the wrong value is refused with the reason', f
 })->with([
     'a search parameter with a space' => [['search_param' => 'my search'], 'search_param must be a query string parameter name.'],
     'an empty results URL' => [['results_url' => ''], 'results_url must be a URL, or left out for the site\'s search page.'],
+    'a results URL that runs a script' => [['results_url' => 'javascript:alert(1)'], 'results_url must be a URL, or left out for the site\'s search page.'],
     'a results URL that is no string' => [['results_url' => 3], 'results_url must be a URL, or left out for the site\'s search page.'],
     'recent that is no boolean' => [['recent' => 'yes'], 'recent must be true or false.'],
     'a meta key that is no string' => [['public_metas' => [['a']]], 'The meta key "array" in public_metas is not indexed (Content › Custom fields).'],
