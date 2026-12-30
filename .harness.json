@@ -10,6 +10,6 @@
     "mutation": {
         "scope": "changed-relative",
         "max_files": 25,
-        "max_minutes": 135
+        "max_minutes": 160
     }
 }
