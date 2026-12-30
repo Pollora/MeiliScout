@@ -211,7 +211,8 @@ final class BlockListings
 
         $adapter = Languages::adapter();
         $language = $adapter->postLanguage($postId);
-        $saved = self::withoutPost(self::saved(), $postId);
+        $before = self::saved();
+        $saved = self::withoutPost($before, $postId);
 
         if ($post->post_status !== 'trash' && has_block(BlockDefinitionReader::LISTING, $post)) {
             foreach (BlockDefinitionReader::listingBlocks(parse_blocks($post->post_content)) as $block) {
@@ -222,6 +223,11 @@ final class BlockListings
 
                 $id = BlockDefinitionReader::id($listingId);
                 $entry = $saved[$id] ?? null;
+
+                // Another post's listing, translations included: only an author who may edit that post joins it
+                if ($entry !== null && ! self::holds($before[$id] ?? null, $postId) && ! self::mayReplace($post, $entry['post'])) {
+                    continue;
+                }
 
                 // The block of a translation (copied with the post): one listing in every language
                 $shared = $entry !== null && $language !== '' && $adapter->post($entry['post'], $language) === $postId;
@@ -267,6 +273,34 @@ final class BlockListings
     public static function isBlock(string $id): bool
     {
         return isset(self::saved()[$id]);
+    }
+
+    /**
+     * Whether a block listing is in a post not everyone can read: unpublished, private or behind a password.
+     */
+    public static function isRestricted(string $id): bool
+    {
+        $post = self::holder($id);
+
+        return $post instanceof \WP_Post && (! is_post_status_viewable($post->post_status) || $post->post_password !== '');
+    }
+
+    /**
+     * Whether a block listing is in a post this visitor cannot read.
+     */
+    public static function isHidden(string $id): bool
+    {
+        $post = self::holder($id);
+
+        if (! $post instanceof \WP_Post) {
+            return false;
+        }
+
+        if (! is_post_status_viewable($post->post_status)) {
+            return ! current_user_can('read_post', $post->ID);
+        }
+
+        return post_password_required($post) && ! current_user_can('edit_post', $post->ID);
     }
 
     /**
@@ -437,9 +471,7 @@ final class BlockListings
      */
     public static function fragment(string $id, ListingState $state, string $base): ?string
     {
-        $saved = self::saved()[$id] ?? null;
-        // The block of the request's language
-        $post = $saved !== null ? get_post($saved['posts'][Languages::current()] ?? $saved['post']) : null;
+        $post = self::holder($id);
 
         if (! $post instanceof \WP_Post) {
             return null;
@@ -469,6 +501,32 @@ final class BlockListings
         );
 
         return BlockDefinitionReader::read(['blockName' => BlockDefinitionReader::LISTING, 'attrs' => (array) $request->get_param('attributes'), 'innerBlocks' => $facets]);
+    }
+
+    /**
+     * The post holding a block listing, in the request's language.
+     */
+    private static function holder(string $id): ?\WP_Post
+    {
+        $saved = self::saved()[$id] ?? null;
+        $post = $saved !== null ? get_post($saved['posts'][Languages::current()] ?? $saved['post']) : null;
+
+        return $post instanceof \WP_Post ? $post : null;
+    }
+
+    /**
+     * @param  array{post: int, args: array<string, mixed>, posts?: array<string, int>}|null  $entry
+     */
+    private static function holds(?array $entry, int $postId): bool
+    {
+        return $entry !== null && ($entry['post'] === $postId || in_array($postId, $entry['posts'] ?? [], true));
+    }
+
+    private static function mayReplace(\WP_Post $post, int $holder): bool
+    {
+        return $holder === $post->ID
+            || ! get_post($holder) instanceof \WP_Post
+            || user_can((int) $post->post_author, 'edit_post', $holder);
     }
 
     /**

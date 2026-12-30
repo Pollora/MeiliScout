@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pollora\MeiliScout\Suggest\Blocks;
 
 use Pollora\MeiliScout\Config\Settings;
+use Pollora\MeiliScout\Suggest\Definition\SuggestDefinition;
 use Pollora\MeiliScout\Suggest\Definition\SuggestRegistry;
 use Pollora\MeiliScout\Suggest\Suggest;
 
@@ -71,8 +72,10 @@ final class BlockSuggests
             'transport' => (string) ($attributes['transport'] ?? 'direct'),
         ];
 
-        if (($attributes['resultsUrl'] ?? '') !== '') {
-            $args['results_url'] = (string) $attributes['resultsUrl'];
+        // Any author writes block attributes: an address the script must not go to is left out
+        $resultsUrl = (string) ($attributes['resultsUrl'] ?? '');
+        if ($resultsUrl !== '' && SuggestDefinition::isResultsUrl($resultsUrl)) {
+            $args['results_url'] = $resultsUrl;
         }
 
         return $args;

@@ -53,8 +53,10 @@ final class SearchPreviewController extends Controller
             return new WP_Error('meiliscout_invalid_args', __('The arguments must be a JSON object, e.g. {"cat": 3}.', 'meiliscout'), ['status' => 400]);
         }
 
-        // As the user testing: no one else's permissions, and the engine is chosen here
-        unset($args['_user'], $args['use_meilisearch']);
+        // As the user testing: no one else's permissions, and the engine is chosen here. The `_` keys are
+        // the check command's own (SQL fragments, hooks, instance features): never from a request
+        $args = array_filter($args, static fn (int|string $key): bool => ! str_starts_with((string) $key, '_'), ARRAY_FILTER_USE_KEY);
+        unset($args['use_meilisearch']);
 
         $mode = (string) $request->get_param('mode');
         $modes = [QueryParity::MODE_ORDER, QueryParity::MODE_SET, QueryParity::MODE_COUNT, QueryParity::MODE_SEARCH];

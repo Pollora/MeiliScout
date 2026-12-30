@@ -2,9 +2,27 @@
 
 ## Unreleased
 
+## [3.3.1](https://github.com/Pollora/MeiliScout/releases/tag/3.3.1) - 2026-12-29
+
+### Security
+
+- A post can no longer take over the definition of a listing held by a post its author cannot edit.
+- The fragment of a block listing is only served to who can read the post holding it.
+- An author facet only names accounts with published posts.
+- The results URL of a suggest field must be a path or an http(s) URL.
+- The query preview ignores the private `_` arguments of the check command.
+- The saved keys never go to another host: the connection test takes typed keys for one, and saving a new
+  instance URL asks for the keys again. While a key comes from a constant or the environment, the URL
+  cannot be changed from the admin.
+- A listing already taken over before the update stays so: trash the post that reused its id, then save the
+  page of the listing.
+
+## [3.3.0](https://github.com/Pollora/MeiliScout/releases/tag/3.3.0) - 2026-12-28
+
 ### Security
 
 - The bundled `symfony/http-client` is updated to 7.4.27, which fixes request smuggling advisories.
+- The locked `nesbot/carbon` (3.17.0), `twig/twig` (3.32.1), `jsdom` (29.1.1) and `domutils` (4.1.2) leave their advisories behind. These are development tools only: none of them is shipped in the plugin.
 
 ### Indexing
 
@@ -43,6 +61,7 @@
 - The JavaScript unit tests run again: `npm run test:js` uses Vitest 5, as `@wordpress/scripts` 37 expects, in jsdom like before.
 - The API comparison of the harness (QA-05) ignores the value of `PlanTemplate::VERSION`: it numbers the format of the client's template, and every change of that format raises it.
 
+||||||| parent of 4170880 (docs: changelog of 3.2.4)
 ## [3.2.3](https://github.com/Pollora/MeiliScout/releases/tag/3.2.3) - 2026-12-10
 
 ### Fixes

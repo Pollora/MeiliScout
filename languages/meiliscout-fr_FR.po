@@ -4449,3 +4449,11 @@ msgstr "« Pondération de la recherche » doit donner un nombre par champ, par 
 #, php-format
 msgid "“%s” is not indexed on this site: its weights are dropped."
 msgstr "« %s » n’est pas indexé sur ce site : sa pondération est retirée."
+
+#: src/Admin/Rest/SettingsController.php:226
+msgid "A key is set by a constant or the environment: set the instance URL the same way."
+msgstr "Une clé est définie par une constante ou par l’environnement : définissez l’URL de l’instance de la même façon."
+
+#: src/Admin/Rest/SettingsController.php:233
+msgid "Enter the keys again to change the instance URL."
+msgstr "Saisissez à nouveau les clés pour changer l’URL de l’instance."
