@@ -83,6 +83,11 @@ final class RestController
             return $definition;
         }
 
+        // As unknown: neither its block nor its page's title for who cannot read the page
+        if (BlockListings::isHidden($definition->id)) {
+            return new \WP_Error('meiliscout_unknown_listing', 'Unknown listing.', ['status' => 404]);
+        }
+
         // A path on this site: the URL of the listing's page the client goes to
         $url = (string) $request['url'];
         $path = (string) wp_parse_url($url, PHP_URL_PATH);
@@ -115,7 +120,7 @@ final class RestController
             .'<script type="application/json" id="wp-script-module-data-@wordpress/interactivity">'.wp_json_encode($data, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES).'</script>'
             .'</head><body>'.$region.'</body></html>';
 
-        $private = $definition->personalised;
+        $private = $definition->personalised || BlockListings::isRestricted($definition->id);
         add_filter('rest_pre_serve_request', static function ($served) use ($html, $private): true {
             header('Content-Type: text/html; charset=UTF-8');
             header('Cache-Control: '.($private ? 'private, no-store' : 'public, max-age=60'));

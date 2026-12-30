@@ -57,6 +57,10 @@ final class SettingsController extends Controller
             if ($host !== '' && filter_var($host, FILTER_VALIDATE_URL) === false) {
                 return new WP_Error('meiliscout_invalid_host', __('The instance URL is not a valid URL.', 'meiliscout'), ['status' => 400]);
             }
+            $refused = $host !== '' && ! $this->isSavedHost($host) ? $this->refusedHostChange($request) : null;
+            if ($refused instanceof WP_Error) {
+                return $refused;
+            }
             Settings::save(self::HOST, $host);
         }
 
@@ -147,8 +151,10 @@ final class SettingsController extends Controller
     public function test(WP_REST_Request $request): WP_REST_Response
     {
         $host = $this->typedOrSaved($request, 'host', self::HOST);
-        $adminKey = $this->typedOrSaved($request, 'admin_key', self::ADMIN_KEY);
-        $searchKey = $this->typedOrSaved($request, 'search_key', self::SEARCH_KEY);
+        // The saved keys are for the saved host: another one is tested with typed keys only
+        $savedHost = $this->isSavedHost($host);
+        $adminKey = $this->keyToTest($request, 'admin_key', self::ADMIN_KEY, $savedHost);
+        $searchKey = $this->keyToTest($request, 'search_key', self::SEARCH_KEY, $savedHost);
 
         $result = ['ok' => false, 'version' => null, 'admin_key' => false, 'search_key' => null, 'error' => null];
 
@@ -198,6 +204,48 @@ final class SettingsController extends Controller
         }
 
         return ['readable' => $readable, 'total' => count(IndexNames::BASES)];
+    }
+
+    private function isSavedHost(string $host): bool
+    {
+        return rtrim($host, '/') === rtrim((string) Config::get(self::HOST, ''), '/');
+    }
+
+    /**
+     * Every request carries the keys to the host: a new host takes them typed again, and a key set by a
+     * constant or the environment cannot be, so it keeps the host where the site's owner put it.
+     */
+    private function refusedHostChange(WP_REST_Request $request): ?WP_Error
+    {
+        foreach (['admin_key' => self::ADMIN_KEY, 'search_key' => self::SEARCH_KEY] as $param => $setting) {
+            if ((string) Config::get($setting, '') === '') {
+                continue;
+            }
+
+            if (Config::isReadOnly($setting)) {
+                return new WP_Error('meiliscout_host_pinned', __('A key is set by a constant or the environment: set the instance URL the same way.', 'meiliscout'), ['status' => 400]);
+            }
+
+            $typed = $request->get_param($param);
+            $cleared = $setting === self::SEARCH_KEY && $request->get_param('clear_search_key') === true;
+
+            if (! $cleared && (! is_string($typed) || trim($typed) === '')) {
+                return new WP_Error('meiliscout_host_needs_keys', __('Enter the keys again to change the instance URL.', 'meiliscout'), ['status' => 400]);
+            }
+        }
+
+        return null;
+    }
+
+    private function keyToTest(WP_REST_Request $request, string $param, string $setting, bool $savedHost): string
+    {
+        if ($savedHost) {
+            return $this->typedOrSaved($request, $param, $setting);
+        }
+
+        $typed = $request->get_param($param);
+
+        return is_string($typed) ? trim($typed) : '';
     }
 
     private function typedOrSaved(WP_REST_Request $request, string $param, string $setting): string

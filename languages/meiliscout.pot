@@ -4402,3 +4402,11 @@ msgstr ""
 #, php-format
 msgid "“%s” is not indexed on this site: its weights are dropped."
 msgstr ""
+
+#: src/Admin/Rest/SettingsController.php:226
+msgid "A key is set by a constant or the environment: set the instance URL the same way."
+msgstr ""
+
+#: src/Admin/Rest/SettingsController.php:233
+msgid "Enter the keys again to change the instance URL."
+msgstr ""
