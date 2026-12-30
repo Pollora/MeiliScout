@@ -102,7 +102,7 @@ final class SuggestDefinition
         }
 
         $resultsUrl = $args['results_url'] ?? null;
-        if ($resultsUrl !== null && (! is_string($resultsUrl) || $resultsUrl === '')) {
+        if ($resultsUrl !== null && (! is_string($resultsUrl) || $resultsUrl === '' || ! self::isResultsUrl($resultsUrl))) {
             $errors[] = 'results_url must be a URL, or left out for the site\'s search page.';
             $resultsUrl = null;
         }
@@ -146,6 +146,17 @@ final class SuggestDefinition
         }
 
         return new self($id, $sources, $minChars, $debounce, $searchParam, $resultsUrl, $recent, array_values(array_unique($publicMetas)), $transport, $seeAll);
+    }
+
+    /**
+     * A path or an http(s) URL: the field's script goes there, so no other scheme.
+     */
+    public static function isResultsUrl(string $url): bool
+    {
+        // Browsers ignore controls and spaces around a scheme
+        $bare = (string) preg_replace('/[\x00-\x20]+/', '', $url);
+
+        return preg_match('/^(?!https?:)[a-z][a-z0-9+.-]*:/i', $bare) !== 1;
     }
 
     /**

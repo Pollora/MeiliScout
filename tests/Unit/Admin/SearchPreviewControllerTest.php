@@ -177,3 +177,12 @@ it('compares term queries when asked', function () {
         ->and($data['notes'][0])->toContain('WP_Term_Query')
         ->and(array_unique(array_column(wpCalls('wp_set_current_user'), 0)))->toBe([8]);
 });
+
+it('takes no private argument from the request', function () {
+    $GLOBALS['wp_options']['meiliscout/indexed_taxonomies'] = ['category'];
+
+    (new SearchPreviewController)->wpQuery(new \WP_REST_Request(['args' => ['_posts_where' => '1=0', 'cat' => 3]]));
+
+    expect(wpCalls('add_filter'))->not->toContain('posts_where')
+        ->and(array_column(wpCalls('add_filter'), 0))->not->toContain('posts_where');
+});

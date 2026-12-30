@@ -177,6 +177,8 @@ it('forgets the listings of a trashed post, or of one that lost its block', func
 
 it('shares one listing between a page and its translations, defined by the default language\'s', function () {
     Languages::use(language('en', [10 => 'en', 20 => 'fr'], [10 => ['fr' => 20], 20 => ['en' => 10]]));
+    $GLOBALS['posts'] = [10 => new \WP_Post(10, 'page'), 20 => new \WP_Post(20, 'page')];
+    wpStub('user_can', true);
 
     BlockListings::save(10, savedPost([block(['perPage' => 3])], 10));
     BlockListings::save(20, savedPost([block(['perPage' => 9])], 20));
@@ -392,4 +394,38 @@ it('hooks the editor mode into WordPress', function () {
         ['render_block_core/query-pagination', 'pagination'],
         ['block_categories_all', 'category'],
     ]);
+});
+
+it('leaves a listing with its post when another author, who cannot edit it, reuses its id', function (string $status) {
+    $GLOBALS['posts'] = [10 => new \WP_Post(10, 'page')];
+    BlockListings::save(10, savedPost([block(['perPage' => 3])], 10));
+
+    BlockListings::save(20, savedPost([block(['perPage' => 1])], 20, 'post', $status));
+
+    expect(BlockListings::saved()['block-abc']['post'])->toBe(10)
+        ->and(BlockListings::saved()['block-abc']['args']['per_page'])->toBe(3);
+})->with(['draft', 'pending', 'publish']);
+
+it('gives a listing to the post of an author who may edit the one holding it, or once that one is gone', function (bool $mayEdit, array $posts) {
+    $GLOBALS['posts'] = $posts;
+    wpStub('user_can', $mayEdit);
+    BlockListings::save(10, savedPost([block(['perPage' => 3])], 10));
+
+    BlockListings::save(20, savedPost([block(['perPage' => 9])], 20));
+
+    expect(BlockListings::saved()['block-abc']['post'])->toBe(20)
+        ->and(BlockListings::saved()['block-abc']['args']['per_page'])->toBe(9);
+})->with([
+    'the author may edit it' => [true, [10 => new \WP_Post(10, 'page')]],
+    'it is gone' => [false, []],
+]);
+
+it('keeps a translation by an author who cannot edit the page out of its listing', function () {
+    Languages::use(language('en', [10 => 'en', 20 => 'fr'], [10 => ['fr' => 20], 20 => ['en' => 10]]));
+    $GLOBALS['posts'] = [10 => new \WP_Post(10, 'page')];
+    BlockListings::save(10, savedPost([block(['perPage' => 3])], 10));
+
+    BlockListings::save(20, savedPost([block(['perPage' => 9])], 20, 'post', 'draft'));
+
+    expect(BlockListings::saved()['block-abc']['posts'])->toBe(['en' => 10]);
 });
