@@ -480,7 +480,7 @@ has no Blade application (Pollora, Acorn) or no Timber: a
 Whether the front listings' default look is loaded (default: Settings ›
 Listings › Default styles), and its colors by token (`accent`,
 `accent-contrast`, `text`, `muted`, `background`, `border`). See
-[LISTINGS.md](LISTINGS.md#styles).
+[LISTINGS.md](LISTINGS.md#markup-and-styles).
 
 ```php
 add_filter('meiliscout/listings/theme_colors', fn (array $colors) => ['accent' => 'var(--brand-500)'] + $colors);
