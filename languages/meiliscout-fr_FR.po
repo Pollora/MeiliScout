@@ -2518,6 +2518,18 @@ msgstr "Aucune région de routeur dans le fragment."
 msgid "Results, page %1$d of %2$d"
 msgstr "Résultats, page %1$d sur %2$d"
 
+#: src/Listings/Render/Store.php:114
+msgid "area shown"
+msgstr "zone affichée"
+
+#: src/Listings/Render/Store.php:115
+msgid "Zoom in"
+msgstr "Zoomer"
+
+#: src/Listings/Render/Store.php:116
+msgid "Zoom out"
+msgstr "Dézoomer"
+
 #: build/app.js:66
 #: build/app.js:81
 msgid "Warning"
@@ -2755,6 +2767,10 @@ msgstr "Auteur"
 msgid "The facet “%1$s” reaches the number of values the index counts (%2$d): any others are not offered (meiliscout/post/max_values_per_facet)."
 msgstr "La facette « %1$s » atteint le nombre de valeurs que compte l’index (%2$d) : les autres ne sont pas proposées (meiliscout/post/max_values_per_facet)."
 
+#: src/Listings/Diagnostics/ListingChecks.php:318
+msgid "The posts index has no places yet, its map stays empty: run a full indexation."
+msgstr "L’index des contenus n’a pas encore de lieux, sa carte reste vide : lancez une indexation complète."
+
 #. translators: %s: a facet's title
 #. translators: %s: a field name
 #: src/Listings/Render/Renderer.php:420
@@ -2799,8 +2815,13 @@ msgstr "Un champ au-dessus des valeurs les filtre à la saisie : pour une longu
 
 #: blocks/facet/block.json
 msgctxt "block description"
-msgid "A filter of the listing: a taxonomy's terms, a field's values, the authors, a range of numbers, a yes/no."
-msgstr "Un filtre du listing : les termes d’une taxonomie, les valeurs d’un champ, les auteurs, une plage de nombres, un oui/non."
+msgid "A filter of the listing: a taxonomy's terms, a field's values, the authors, a range of numbers, a yes/no, a map."
+msgstr "Un filtre du listing : les termes d’une taxonomie, les valeurs d’un champ, les auteurs, une plage de nombres, un oui/non, une carte."
+
+#: blocks/facet/block.json
+msgctxt "block keyword"
+msgid "map"
+msgstr "carte"
 
 #: src/Listings/Render/Renderer.php:313
 #: src/Suggest/Render/Field.php:152
@@ -2947,6 +2968,12 @@ msgstr "Année de dernière modification"
 #: src/Listings/Definition/ListingDefinition.php:378
 msgid "Date modified"
 msgstr "Date de modification"
+
+#: src/Listings/Definition/ListingDefinition.php:429
+#: build/app.js:68
+#: build/listings/editor.js:4
+msgid "Map"
+msgstr "Carte"
 
 #: src/Listings/Render/Renderer.php:452
 msgid "From"
@@ -3863,6 +3890,26 @@ msgstr "Meilisearch, directement"
 #: build/listings/editor.js:5
 msgid "WordPress"
 msgstr "WordPress"
+
+#: build/listings/editor.js:1
+msgid "The map shows on the page."
+msgstr "La carte s’affiche sur la page."
+
+#: build/listings/editor.js:4
+msgid "Place, on a map"
+msgstr "Lieu, sur une carte"
+
+#: build/listings/editor.js:5
+msgid "Moving the map filters"
+msgstr "Déplacer la carte filtre"
+
+#: build/listings/editor.js:5
+msgid "The results are the ones of the area it shows. Off, it only shows where they are."
+msgstr "Les résultats sont ceux de la zone affichée. Désactivé, la carte montre seulement où ils sont."
+
+#: build/listings/editor.js:5
+msgid "Markers at most (0: 1,000)"
+msgstr "Nombre maximal de marqueurs (0 : 1 000)"
 
 #: blocks/suggest/block.json
 msgctxt "block title"

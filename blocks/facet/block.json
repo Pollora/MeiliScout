@@ -4,14 +4,14 @@
 	"name": "meiliscout/facet",
 	"title": "Facet",
 	"category": "meiliscout",
-	"description": "A filter of the listing: a taxonomy's terms, a field's values, the authors, a range of numbers, a yes/no.",
-	"keywords": [ "filter", "taxonomy", "category", "meta", "range" ],
+	"description": "A filter of the listing: a taxonomy's terms, a field's values, the authors, a range of numbers, a yes/no, a map.",
+	"keywords": [ "filter", "taxonomy", "category", "meta", "range", "map" ],
 	"textdomain": "meiliscout",
 	"ancestor": [ "meiliscout/listing" ],
 	"usesContext": [ "meiliscout/listing" ],
 	"attributes": {
 		"source": { "type": "string", "default": "" },
-		"type": { "type": "string", "default": "list", "enum": [ "list", "range", "boolean" ] },
+		"type": { "type": "string", "default": "list", "enum": [ "list", "range", "boolean", "map" ] },
 		"logic": { "type": "string", "default": "or", "enum": [ "or", "and" ] },
 		"hierarchy": { "type": "string", "default": "tree", "enum": [ "tree", "flat" ] },
 		"label": { "type": "string", "default": "" },
@@ -21,7 +21,8 @@
 		"param": { "type": "string", "default": "" },
 		"path": { "type": "string", "default": "" },
 		"search": { "type": "boolean", "default": false },
-		"display": { "type": "string", "default": "list", "enum": [ "list", "chips" ] }
+		"display": { "type": "string", "default": "list", "enum": [ "list", "chips" ] },
+		"filterOnMove": { "type": "boolean", "default": true }
 	},
 	"supports": {
 		"html": false,
@@ -32,5 +33,6 @@
 		"interactivity": { "clientNavigation": true }
 	},
 	"editorScript": "meiliscout-listings-editor",
-	"style": "meiliscout-listings"
+	"style": "meiliscout-listings",
+	"editorStyle": "meiliscout-listings-map"
 }

@@ -16,7 +16,7 @@ final class ListingResult
 {
     /**
      * @param  \WP_Query|null  $query  The posts, null when the cards come from the documents
-     * @param  array<string, array{options: list<array{value: string, label: string, count: int, selected: bool, depth: int}>, stats: array{min: float, max: float}|null}>  $facets
+     * @param  array<string, array{options: list<array{value: string, label: string, count: int, selected: bool, depth: int}>, stats: array{min: float, max: float}|null, markers?: list<array<string, mixed>>}>  $facets  A map's markers (Markers)
      * @param  array<string, mixed>|null  $template  What the client replays (PlanTemplate), null when it cannot
      * @param  list<array<string, mixed>>|null  $hits  The client transport's cards, from the documents
      */

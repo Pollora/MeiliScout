@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Pollora\MeiliScout\Listings\Query;
 
+use Pollora\MeiliScout\Geo\GeoArea;
+use Pollora\MeiliScout\Geo\GeoPoint;
 use Pollora\MeiliScout\Listings\Definition\FacetDefinition;
 use Pollora\MeiliScout\Listings\State\ListingState;
+use Pollora\MeiliScout\Listings\State\MapArea;
 use Pollora\MeiliScout\Listings\State\UrlCodec;
 use Pollora\MeiliScout\Query\Builders\DateQueryBuilder;
 use Pollora\MeiliScout\Query\Builders\MetaQueryBuilder;
@@ -30,12 +33,30 @@ final class FacetClauses
     private const int NUMBER = 987654321;
 
     /**
+     * Stands for a map's area in its filter's template, each side told apart.
+     */
+    private const array AREA = ['north' => 81.23451, 'east' => 72.34561, 'south' => 63.45671, 'west' => 54.56781];
+
+    private const array WHOLE_EARTH = [
+        'north' => GeoPoint::MAX_LATITUDE,
+        'east' => GeoPoint::MAX_LONGITUDE,
+        'south' => -GeoPoint::MAX_LATITUDE,
+        'west' => -GeoPoint::MAX_LONGITUDE,
+    ];
+
+    /**
      * The WP_Query arguments of a facet's selection, empty when it has none.
      *
-     * @return array{tax_query?: list<array<string, mixed>>, meta_query?: list<array<string, mixed>>, date_query?: list<array<int|string, mixed>>, author__in?: list<int>}
+     * @return array{tax_query?: list<array<string, mixed>>, meta_query?: list<array<string, mixed>>, date_query?: list<array<int|string, mixed>>, author__in?: list<int>, meiliscout_geo?: array{bounds: array{north: float, east: float, south: float, west: float}}}
      */
     public static function args(FacetDefinition $facet, ListingState $state): array
     {
+        if ($facet->isMap()) {
+            $area = $state->areaOf($facet->key);
+
+            return $area === null ? [] : [GeoArea::QUERY_VAR => ['bounds' => $area]];
+        }
+
         if ($facet->type === FacetDefinition::RANGE) {
             $range = $state->rangeOf($facet->key);
             $clauses = [];
@@ -139,6 +160,24 @@ final class FacetClauses
     }
 
     /**
+     * A map's filter, {north}, {east}, {south} and {west} standing for its area.
+     */
+    public static function areaTemplate(): string
+    {
+        $sides = array_map(static fn (string $side): string => '{'.$side.'}', array_keys(self::AREA));
+
+        return str_replace(array_map(MapArea::number(...), array_values(self::AREA)), $sides, self::area(self::AREA));
+    }
+
+    /**
+     * The filter keeping the posts with a place: what a map shows before it filters.
+     */
+    public static function placed(): string
+    {
+        return self::area(self::WHOLE_EARTH);
+    }
+
+    /**
      * A facet's filter in a state, null when it has no selection.
      *
      * @param  array<string, string>|null  $known  Clauses already written, by value
@@ -147,6 +186,12 @@ final class FacetClauses
      */
     public static function clause(FacetDefinition $facet, ListingState $state, ?array $known = null): ?string
     {
+        if ($facet->isMap()) {
+            $area = $state->areaOf($facet->key);
+
+            return $area === null ? null : self::area($area);
+        }
+
         if ($facet->type === FacetDefinition::RANGE) {
             $range = $state->rangeOf($facet->key);
             if ($range === []) {
@@ -206,6 +251,16 @@ final class FacetClauses
     private static function yearClause(FacetDefinition $facet, string $year): array
     {
         return ['year' => (int) $year, 'column' => $facet->name];
+    }
+
+    /**
+     * @param  array{north: float, east: float, south: float, west: float}  $bounds
+     *
+     * @throws UnsupportedQuery
+     */
+    private static function area(array $bounds): string
+    {
+        return (string) GeoArea::of(new ArrayQuery([GeoArea::QUERY_VAR => ['bounds' => $bounds]]))?->filter();
     }
 
     /**

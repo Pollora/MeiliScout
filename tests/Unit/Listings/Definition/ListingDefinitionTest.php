@@ -92,9 +92,9 @@ test('a sort\'s order is ascending only when asked, and its label its key by def
 test('a facet that cannot be served is refused with the reason, and left out', function (array $facet, string $error) {
     expect(listingErrors(['facets' => ['f' => $facet]]))->toBe([$error]);
 })->with([
-    'no source' => [[], 'The facet "f" needs a source: taxonomy:<name>, meta:<key>, author or date.'],
-    'a source without a name' => [['source' => 'meta'], 'The facet "f" needs a source: taxonomy:<name>, meta:<key>, author or date.'],
-    'an unknown source' => [['source' => 'user:role'], 'The facet "f" needs a source: taxonomy:<name>, meta:<key>, author or date.'],
+    'no source' => [[], 'The facet "f" needs a source: taxonomy:<name>, meta:<key>, author, date or geo.'],
+    'a source without a name' => [['source' => 'meta'], 'The facet "f" needs a source: taxonomy:<name>, meta:<key>, author, date or geo.'],
+    'an unknown source' => [['source' => 'user:role'], 'The facet "f" needs a source: taxonomy:<name>, meta:<key>, author, date or geo.'],
     'a missing taxonomy' => [['source' => 'taxonomy:genre'], 'The facet "f" reads the taxonomy "genre", which does not exist.'],
     'an unindexed meta' => [['source' => 'meta:secret'], 'The facet "f" reads the meta key "secret", which is not indexed (Content › Meta keys).'],
     'an unknown type' => [['source' => 'meta:color', 'type' => 'slider'], 'The facet "f" has an unknown type "slider".'],
@@ -102,7 +102,7 @@ test('a facet that cannot be served is refused with the reason, and left out', f
     'a range of authors' => [['source' => 'author', 'type' => 'range'], 'The facet "f": ranges and booleans read a meta key (a range may also read the date).'],
     'an unknown logic' => [['source' => 'meta:color', 'logic' => 'xor'], 'The facet "f": logic must be or or and.'],
     'an unknown display' => [['source' => 'meta:color', 'display' => 'cloud'], 'The facet "f": display must be list or chips.'],
-    'chips of a range' => [['source' => 'meta:price', 'type' => 'range', 'display' => 'chips'], 'The facet "f": a range has no values to show as chips.'],
+    'chips of a range' => [['source' => 'meta:price', 'type' => 'range', 'display' => 'chips'], 'The facet "f": a range or a map has no values to show as chips.'],
     'a search in a boolean' => [['source' => 'meta:featured', 'type' => 'boolean', 'search' => true], 'The facet "f": only a list has values to search.'],
     'all of two authors' => [['source' => 'author', 'logic' => 'and'], 'The facet "f": a post has one author, its values combine with or.'],
     'all of two years' => [['source' => 'date', 'logic' => 'and'], 'The facet "f": a post has one date, its years combine with or.'],

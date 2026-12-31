@@ -180,14 +180,14 @@ final class RuleKey
 
     /**
      * The terms a state selects, one by facet, when rules can describe it:
-     * no search, no range, no meta, one term per facet, at most MAX_DEPTH
+     * no search, no range, no area, no meta, one term per facet, at most MAX_DEPTH
      * facets. Null otherwise.
      *
      * @return array<string, \WP_Term>|null By facet key, in the definition's order
      */
     public static function selection(ListingDefinition $definition, ListingState $state): ?array
     {
-        if ($state->search !== '' || array_filter($state->ranges) !== []) {
+        if ($state->search !== '' || array_filter($state->ranges) !== [] || $state->areas !== []) {
             return null;
         }
 

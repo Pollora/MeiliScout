@@ -6,6 +6,7 @@ namespace Pollora\MeiliScout\Listings\Diagnostics;
 
 use Meilisearch\Client;
 use Pollora\MeiliScout\Fields\FieldRegistry;
+use Pollora\MeiliScout\Geo\GeoSources;
 use Pollora\MeiliScout\Indexables\PostIndexable;
 use Pollora\MeiliScout\Listings\Blocks\BlockListings;
 use Pollora\MeiliScout\Listings\Definition\DefinitionRegistry;
@@ -236,7 +237,7 @@ final class ListingChecks
         return [
             'key' => $facet->key,
             'label' => $facet->label,
-            'source' => $facet->isAuthor() ? 'author' : $facet->source.':'.$facet->name,
+            'source' => in_array($facet->source, ['author', 'geo'], true) ? $facet->source : $facet->source.':'.$facet->name,
             // What a plugin calls the custom field the facet reads
             'field' => $facet->source === 'meta' ? FieldRegistry::get($facet->name)?->label : null,
             'type' => $facet->type,
@@ -311,6 +312,10 @@ final class ListingChecks
         $hierarchical = array_filter($definition->facets, fn (FacetDefinition $facet): bool => $facet->hierarchical);
         if ($hierarchical !== [] && IndexNames::activeSchema('posts') < 5) {
             $checks[] = self::check(self::ERROR, 'schema', __('The posts index predates the terms’ ancestors its hierarchical facets count on: run a full indexation.', 'meiliscout'));
+        }
+
+        if ($definition->map() instanceof FacetDefinition && ! GeoSources::indexedFor($definition->postTypes)) {
+            $checks[] = self::check(self::ERROR, 'geo', __('The posts index has no places yet, its map stays empty: run a full indexation.', 'meiliscout'));
         }
 
         $checks = [...$checks, ...self::truncated($definition)];

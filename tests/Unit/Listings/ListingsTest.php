@@ -48,6 +48,17 @@ test('the client and the default look are registered under their handles', funct
         ->and(wpCalls('wp_register_script_module')[0][1])->toBe('https://example.test/plugin/build/listings/view.js');
 });
 
+test('the maps\' code is a module the client imports through the import map', function () {
+    wpStub('plugins_url', fn (string $path) => 'https://example.test/plugin/'.$path);
+
+    Listings::registerModule();
+    $modules = array_column(wpCalls('wp_register_script_module'), null, 0);
+    $asset = require dirname(__DIR__, 3).'/build/listings/map.asset.php';
+
+    expect($modules[Listings::MAP_MODULE] ?? null)->toBe([Listings::MAP_MODULE, 'https://example.test/plugin/build/listings/map.js', [], $asset['version']])
+        ->and($modules[Listings::MODULE][2])->toContain(['id' => Listings::MAP_MODULE, 'import' => 'dynamic']);
+});
+
 /**
  * A listing already run for this page: the shared WP_Query stand-in has no loop to print.
  *

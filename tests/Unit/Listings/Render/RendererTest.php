@@ -215,7 +215,7 @@ it('binds the client transport\'s cards to the store: the definition\'s card', f
     $html = Renderer::region(listingResult(definition(['transport' => 'client', 'client_card' => '<b data-wp-text="context.hit.title"></b>']), hits: []));
 
     expect($html)->toContain('data-wp-each--hit="state.hits"')
-        ->toContain('<li class="meiliscout-result"><b data-wp-text="context.hit.title"></b></li>')
+        ->toContain('<li class="meiliscout-result" data-wp-bind--data-meiliscout-id="context.hit.id"><b data-wp-text="context.hit.title"></b></li>')
         ->toContain('data-wp-bind--hidden="state.hasHits">No results match these filters.</p>');
 });
 
@@ -230,7 +230,7 @@ it('binds the client transport\'s cards with the theme\'s template, else a defau
         echo '<i>theme card</i>';
     });
 
-    expect(Renderer::region($result))->toContain('<li class="meiliscout-result"><i>theme card</i></li>')
+    expect(Renderer::region($result))->toContain('<li class="meiliscout-result" data-wp-bind--data-meiliscout-id="context.hit.id"><i>theme card</i></li>')
         ->and(wpCalls('load_template'))->toBe([['/theme/meiliscout/client-card.php', false]]);
 });
 

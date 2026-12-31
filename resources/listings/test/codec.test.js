@@ -13,11 +13,14 @@ describe( 'url cases', () => {
 		const page = c.page || 1;
 		const state = parse( template, c.query, page );
 
-		expect( state ).toEqual( c.state );
+		expect( state ).toEqual( { areas: {}, ...c.state } );
 		expect( queryString( template, state ) ).toBe( c.canonical );
 		expect( url( template, state, base ) ).toBe( c.url );
 		// The canonical form is a fixed point
-		expect( parse( template, c.canonical, page ) ).toEqual( c.state );
+		expect( parse( template, c.canonical, page ) ).toEqual( {
+			areas: {},
+			...c.state,
+		} );
 	} );
 } );
 

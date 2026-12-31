@@ -2,10 +2,14 @@
 	'dependencies' => array(
 		'@wordpress/interactivity',
 		array(
+			'id' => '@meiliscout/listing-map',
+			'import' => 'dynamic'
+		),
+		array(
 			'id' => '@wordpress/interactivity-router',
 			'import' => 'dynamic'
 		)
 	),
-	'version' => 'f8c0555f34dccc8aa65a',
+	'version' => '65074002dfafc20e0650',
 	'type' => 'module'
 );

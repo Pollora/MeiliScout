@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Listings
+
+- New facet: a **map** (`'zone' => ['source' => 'geo']`, *Place, on a map* in the editor's Facet block) for post types whose places are declared `public` with `meiliscout_register_geo()`. Moving it filters the results and the other facets' counts on the area it shows (`filter_on_move => false`: it only shows them), and the area is in the URL (`?zone=north,east,south,west`, `noindex`). Leaflet and its groups of markers load only once a map comes near the screen; the tiles are OpenStreetMap's, or the ones of the `meiliscout/listings/map_tiles` filter. The editor previews it with its markers. New DOM events: `meiliscout:map`, `meiliscout:popup`. Places need a full indexation. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- A map's markers can follow a term of their post (`'icons' => ['taxonomy' => 'store_type', 'urls' => [slug => address], 'size' => [40, 40]]`): each marker gets the class `meiliscout-map__marker--{slug}`, and the picture given for its term in place of the pin, standing on its place. Markers carry `term` (the slug, `''` without icons), also in `meiliscout:popup`. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- A map can open on a view while nothing filters the listing (`'view' => ['lat' => 46.6, 'lng' => 2.4, 'zoom' => 6]`), rather than around all its markers; once a value, a range, a search or an area filters it, it shows its markers again. New public hook: `meiliscout/listings/map_view` (`?array $view, ListingDefinition $definition`) works out the view for each request (the visitor's region, for instance). See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- A click on a result can open its marker's popup (`'popup_from_results' => true` on the map facet): the map zooms to it, out of its group, without filtering on the area, and comes into sight. Results carry `data-meiliscout-id`, their post's id; `meiliscout:map` hands over `openMarker(id)` for a theme's own links. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- Leaflet and the maps' code are a script module of their own, `@meiliscout/listing-map` (`Listings::MAP_MODULE`), which the client imports through the import map rather than by a path relative to its file, so a map also loads when an optimisation plugin (WP Rocket's minification) serves a copy of the client from its own folder. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
+- The client's template is version 5: pages a full-page cache kept from before work by loading the page, until it is purged.
+
+### Development
+
+- The API comparison of the harness (QA-05) ignores the value of `PlanTemplate::VERSION`: it numbers the format of the client's template, and every change of that format raises it.
+
 ## [3.3.1](https://github.com/Pollora/MeiliScout/releases/tag/3.3.1) - 2026-12-29
 
 ### Security

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<roave-bc-check
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="vendor/roave/backward-compatibility-check/resources/schema.xsd">
+    <baseline>
+        <!-- The format of the client's template: every change of it raises the number -->
+        <ignored-regex>#Value of constant Pollora\\MeiliScout\\Listings\\Query\\PlanTemplate::VERSION changed#</ignored-regex>
+    </baseline>
+</roave-bc-check>
