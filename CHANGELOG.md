@@ -17,6 +17,7 @@
 
 - The API comparison of the harness (QA-05) ignores the value of `PlanTemplate::VERSION`: it numbers the format of the client's template, and every change of that format raises it.
 - The relative mutation gate of the harness may measure up to 25 changed files in at most 160 minutes (it was 20 files, 110 minutes), and its job may run for 180 minutes instead of 60.
+- The build tools pull patched versions of ws (npm advisories in the development dependencies; the plugin does not ship it).
 
 ## [3.3.1](https://github.com/Pollora/MeiliScout/releases/tag/3.3.1) - 2026-12-29
 
