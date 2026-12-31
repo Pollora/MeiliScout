@@ -638,6 +638,12 @@ msgstr ""
 msgid "Year"
 msgstr ""
 
+#: src/Listings/Definition/ListingDefinition.php:429
+#: build/app.js:68
+#: build/listings/editor.js:4
+msgid "Map"
+msgstr ""
+
 #. translators: 1: a facet, 2: a taxonomy, 3: post types
 #: src/Listings/Diagnostics/ListingChecks.php:303
 #, php-format
@@ -720,6 +726,10 @@ msgstr ""
 #: src/Listings/Diagnostics/ListingChecks.php:550
 #, php-format
 msgid "The parameter “%s” is reserved: WordPress, a plugin or a page cache reads it."
+msgstr ""
+
+#: src/Listings/Diagnostics/ListingChecks.php:318
+msgid "The posts index has no places yet, its map stays empty: run a full indexation."
 msgstr ""
 
 #: src/Listings/Diagnostics/RouteProbe.php:43
@@ -879,6 +889,18 @@ msgstr ""
 
 #: src/Listings/Render/Store.php:112
 msgid "Show less"
+msgstr ""
+
+#: src/Listings/Render/Store.php:114
+msgid "area shown"
+msgstr ""
+
+#: src/Listings/Render/Store.php:115
+msgid "Zoom in"
+msgstr ""
+
+#: src/Listings/Render/Store.php:116
+msgid "Zoom out"
 msgstr ""
 
 #: src/Listings/Render/UiKit.php:49
@@ -4207,14 +4229,29 @@ msgstr ""
 msgid "WordPress"
 msgstr ""
 
-#: blocks/facet/block.json
-msgctxt "block title"
-msgid "Facet"
+#: build/listings/editor.js:1
+msgid "The map shows on the page."
+msgstr ""
+
+#: build/listings/editor.js:4
+msgid "Place, on a map"
+msgstr ""
+
+#: build/listings/editor.js:5
+msgid "Moving the map filters"
+msgstr ""
+
+#: build/listings/editor.js:5
+msgid "The results are the ones of the area it shows. Off, it only shows where they are."
+msgstr ""
+
+#: build/listings/editor.js:5
+msgid "Markers at most (0: 1,000)"
 msgstr ""
 
 #: blocks/facet/block.json
-msgctxt "block description"
-msgid "A filter of the listing: a taxonomy's terms, a field's values, the authors, a range of numbers, a yes/no."
+msgctxt "block title"
+msgid "Facet"
 msgstr ""
 
 #: blocks/facet/block.json
@@ -4240,6 +4277,16 @@ msgstr ""
 #: blocks/facet/block.json
 msgctxt "block keyword"
 msgid "range"
+msgstr ""
+
+#: blocks/facet/block.json
+msgctxt "block description"
+msgid "A filter of the listing: a taxonomy's terms, a field's values, the authors, a range of numbers, a yes/no, a map."
+msgstr ""
+
+#: blocks/facet/block.json
+msgctxt "block keyword"
+msgid "map"
 msgstr ""
 
 #: blocks/listing/block.json

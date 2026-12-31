@@ -88,7 +88,7 @@ it('opens the editor\'s endpoints to those who edit posts only', function (array
     BlockListings::routes();
 
     $routes = wpCalls('register_rest_route');
-    expect(array_column($routes, 1))->toBe(['/listings/editor', '/listings/validate']);
+    expect(array_column($routes, 1))->toBe(['/listings/editor', '/listings/validate', '/listings/map']);
     foreach ($routes as $route) {
         expect($route[2]['permission_callback']())->toBe($allowed);
     }

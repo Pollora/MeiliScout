@@ -1,0 +1,71 @@
+/* A map facet's markers, after Leaflet's own rules (webpack.config.js). Loaded with
+   a map even when the default look is off: the tokens have fallbacks, the look no
+   specificity */
+
+:where(.meiliscout-facet--map) {
+	min-inline-size: 0;
+}
+
+:where(.meiliscout-map__canvas) {
+
+	/* Its layers go up to 1000: they stay under the page's own menus and dialogs */
+	isolation: isolate;
+	block-size: var(--meiliscout-map-height, 26rem);
+	border-radius: var(--meiliscout-radius, 0.375em);
+}
+
+:where(.meiliscout-map__marker:not(.meiliscout-map__marker--picture))::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+	border: 3px solid var(--meiliscout-accent-contrast, #fff);
+	border-radius: 50% 50% 50% 0;
+	background: var(--meiliscout-accent, #1f2937);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+	transform: translateY(-60%) rotate(-45deg);
+}
+
+/* A term's picture stands on its place, as it is drawn */
+:where(.meiliscout-map__icon) {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: contain;
+}
+
+:where(.meiliscout-map__cluster) {
+	box-sizing: border-box;
+	border: 3px solid var(--meiliscout-accent-contrast, #fff);
+	border-radius: 50%;
+	background: var(--meiliscout-accent, #1f2937);
+	color: var(--meiliscout-accent-contrast, #fff);
+	font-weight: 700;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* Not on the cluster itself, which Leaflet displays as a block */
+:where(.meiliscout-map__cluster > span) {
+	display: grid;
+	place-items: center;
+	block-size: 100%;
+}
+
+:where(.meiliscout-map__marker, .meiliscout-map__cluster):focus-visible {
+	outline: 3px solid var(--meiliscout-focus, #1f2937);
+	outline-offset: 2px;
+}
+
+:where(.meiliscout-map__popup) {
+	display: grid;
+	gap: 0.5em;
+}
+
+:where(.meiliscout-map__image) {
+	inline-size: 100%;
+	block-size: auto;
+}
+
+:where(.meiliscout-map__link) {
+	font-weight: 600;
+}
