@@ -249,7 +249,7 @@ final class ListingQuery
 
         foreach ($definition->facets as $facet) {
             $field = $facet->countField();
-            $values = self::values($facet, array_keys($universe['facetDistribution'][$field] ?? []), $state);
+            $values = self::values($facet, array_keys($universe['facetDistribution'][$field] ?? []), $state, $definition->postTypes);
 
             if ($facet->type === FacetDefinition::RANGE) {
                 $facets[$facet->key] = ['options' => [], 'stats' => isset($stats[$field]) ? ['min' => (float) $stats[$field]['min'], 'max' => (float) $stats[$field]['max']] : null];
@@ -273,9 +273,10 @@ final class ListingQuery
      * in the index (a term id, a meta value) and its label.
      *
      * @param  list<int|string>  $ids  The values of the universe search
+     * @param  list<string>  $postTypes  The listing's
      * @return list<array{value: string, id: string, label: string, depth: int, parent: string}>
      */
-    private static function values(FacetDefinition $facet, array $ids, ListingState $state): array
+    private static function values(FacetDefinition $facet, array $ids, ListingState $state, array $postTypes): array
     {
         if ($facet->type === FacetDefinition::RANGE) {
             return [];
@@ -286,7 +287,7 @@ final class ListingQuery
         }
 
         if ($facet->isAuthor()) {
-            return self::authors($ids, $state->valuesOf($facet->key));
+            return self::authors($ids, $state->valuesOf($facet->key), $postTypes);
         }
 
         if ($facet->isDate()) {
@@ -326,19 +327,19 @@ final class ListingQuery
      * The authors a facet offers, by name: their slug in the URL, their id in the index.
      *
      * @param  list<int|string>  $ids
-     * @param  list<string>  $selected  Slugs in the URL, offered even without posts
+     * @param  list<string>  $selected  Slugs in the URL, offered even without posts in these results
+     * @param  list<string>  $postTypes  The listing's: a slug in the URL names an author of them only
      * @return list<array{value: string, id: string, label: string, depth: int, parent: string}>
      */
-    private static function authors(array $ids, array $selected): array
+    private static function authors(array $ids, array $selected, array $postTypes): array
     {
         $users = $ids === [] ? [] : get_users(['include' => array_map(intval(...), $ids), 'fields' => ['ID', 'user_nicename', 'display_name']]);
         $slugs = array_column($users, 'user_nicename');
 
-        foreach (array_diff($selected, $slugs) as $slug) {
-            $user = get_user_by('slug', $slug);
-            if ($user instanceof \WP_User) {
-                $users[] = (object) ['ID' => $user->ID, 'user_nicename' => $user->user_nicename, 'display_name' => $user->display_name];
-            }
+        // Only who has published is public: another account's name is not given away
+        $missing = array_values(array_diff($selected, $slugs));
+        if ($missing !== []) {
+            array_push($users, ...get_users(['nicename__in' => $missing, 'has_published_posts' => $postTypes, 'fields' => ['ID', 'user_nicename', 'display_name']]));
         }
 
         $values = [];

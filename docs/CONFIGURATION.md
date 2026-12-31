@@ -173,7 +173,7 @@ MeiliScout can serve a `WP_Query` from Meilisearch in two ways: the code asks fo
 
 All are **off by default**: turn them on one at a time and check the result. Two rules protect the site:
 
-- **Translate or fall back.** A query is either translated faithfully to Meilisearch, or it runs on MySQL, with the reason recorded (`unsupported_arg:author`, `unindexed_meta:price`...). A different result never comes back. The Overview shows *MySQL fallbacks* over 24 hours, by reason.
+- **Translate or fall back.** A query is either translated exactly to Meilisearch, or it runs on MySQL, with the reason recorded (`unsupported_arg:author`, `unindexed_meta:price`...). A different result never comes back. The Overview shows *MySQL fallbacks* over 24 hours, by reason.
 - A query can always opt out with `'use_meilisearch' => false`.
 
 The coverage of `WP_Query` arguments and the fallback reasons: [WP_QUERY.md](WP_QUERY.md); for terms: [TERM_QUERY.md](TERM_QUERY.md).

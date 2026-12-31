@@ -228,3 +228,11 @@ it('hooks the blocks into WordPress', function () {
         ['render_block_core/search', 'searchBlock'],
     ]);
 });
+
+it('leaves out a results URL with another scheme than http(s)', function (string $url) {
+    expect(BlockSuggests::args(['resultsUrl' => $url]))->not->toHaveKey('results_url');
+})->with(['javascript:javascript:alert(1)//', 'JavaScript:alert(1)', " java\tscript:alert(1)", 'data:text/html,x', 'vbscript:x']);
+
+it('keeps a path or an http(s) results URL', function (string $url) {
+    expect(BlockSuggests::args(['resultsUrl' => $url])['results_url'])->toBe($url);
+})->with(['/search/', 'search/?tab=all', 'https://example.test/find/', 'HTTP://example.test/', '//example.test/find/']);

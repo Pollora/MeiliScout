@@ -390,3 +390,13 @@ test('a search\'s parameters reach Meilisearch', function () {
 test('an empty filter is not sent', function () {
     expect(ListingQuery::searchQuery(['indexUid' => 'posts', 'filter' => ''])->toArray())->toBe(['indexUid' => 'posts']);
 });
+
+test('a slug in the URL only names an author with published posts', function () {
+    wpStub('get_users', fn (array $args): array => isset($args['nicename__in']) ? [] : [wpUser(7, 'zed', 'Zed')]);
+    wpStub('get_user_by', wpUser(9, 'sub', 'Secret Subscriber'));
+
+    $facet = runFacet($this, ['source' => 'author', 'param' => 'writer'], [7 => 1], [7 => 1], new ListingState(['f' => ['sub']]));
+
+    expect(array_column($facet['options'], 'label'))->toBe(['Zed'])
+        ->and(wpCalls('get_users')[1][0])->toBe(['nicename__in' => ['sub'], 'has_published_posts' => ['post'], 'fields' => ['ID', 'user_nicename', 'display_name']]);
+});

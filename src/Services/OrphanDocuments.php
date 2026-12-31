@@ -7,12 +7,14 @@ namespace Pollora\MeiliScout\Services;
 use Meilisearch\Client;
 use Meilisearch\Contracts\DocumentsQuery;
 use Pollora\MeiliScout\Config\Settings;
+use Pollora\MeiliScout\Contracts\HasDependentDocuments;
 use Pollora\MeiliScout\Contracts\Indexable;
 use Pollora\MeiliScout\Indexables\PostIndexable;
 use Pollora\MeiliScout\Indexables\TaxonomyIndexable;
 
 /**
- * Deletes the documents whose post or term is gone.
+ * Deletes the documents whose post or term is gone, or that the site now
+ * leaves out of the index (meiliscout/post/should_index).
  *
  * A full indexation without --clear only adds documents: a post deleted
  * without WordPress knowing (a database import or restore, a direct SQL
@@ -65,6 +67,13 @@ final class OrphanDocuments
         // Deleted once every page is read: deleting along would shift the offsets
         foreach (array_chunk($orphans, self::PAGE) as $chunk) {
             $index->deleteDocuments($chunk);
+
+            // What a document brought along goes with it, as when the item is removed on save
+            $dependents = $indexable instanceof HasDependentDocuments ? $indexable->dependentDocumentsFilter($chunk) : null;
+
+            if ($dependents !== null) {
+                $index->deleteDocuments(['filter' => $dependents]);
+            }
         }
 
         return count($orphans);
@@ -72,7 +81,8 @@ final class OrphanDocuments
 
     /**
      * Which of these ids the database has as something the indexable indexes:
-     * posts of an indexed type with an indexable status, terms of an indexed taxonomy.
+     * posts of an indexed type with an indexable status that the site keeps
+     * (PostInclusion), terms of an indexed taxonomy.
      *
      * @param  list<int>  $ids
      * @return list<int>
@@ -93,7 +103,7 @@ final class OrphanDocuments
 
             $sql = "SELECT ID FROM {$wpdb->posts} WHERE ID IN ({$in($ids, '%d')}) AND post_type IN ({$in($types, '%s')}) AND post_status IN ({$in($statuses, '%s')})";
 
-            return array_values(array_map(intval(...), $wpdb->get_col($wpdb->prepare($sql, ...$ids, ...$types, ...$statuses))));
+            return PostInclusion::filter(array_values(array_map(intval(...), $wpdb->get_col($wpdb->prepare($sql, ...$ids, ...$types, ...$statuses)))));
         }
 
         $taxonomies = array_values((array) Settings::get('indexed_taxonomies', []));

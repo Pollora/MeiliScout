@@ -120,16 +120,6 @@ html.ms-setup-open body {
 	letter-spacing: -0.01em;
 }
 
-.ms-setup__logo {
-	display: grid;
-	place-items: center;
-	width: 38px;
-	height: 38px;
-	border-radius: 11px;
-	background: linear-gradient(135deg, var(--s-pink), var(--s-magenta));
-	box-shadow: 0 8px 24px rgba(214, 36, 127, 0.5);
-}
-
 .ms-setup__exit {
 	display: inline-flex;
 	align-items: center;

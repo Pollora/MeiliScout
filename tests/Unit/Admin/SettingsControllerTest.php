@@ -249,3 +249,62 @@ it('refuses an unknown state', function () {
         ->and($response->get_error_data())->toBe(['status' => 400])
         ->and($GLOBALS['wp_options'])->toBe([]);
 });
+
+it('never sends the saved keys to another host than the saved one', function () {
+    $GLOBALS['wp_options']['meiliscout/meili_host'] = 'http://saved.example.test';
+    $GLOBALS['wp_options']['meiliscout/meili_key'] = 'saved-admin';
+    $GLOBALS['wp_options']['meiliscout/meili_search_key'] = 'saved-search';
+    $meili = (new FakeMeili)->install();
+
+    $data = (new SettingsController)->test(new \WP_REST_Request(['host' => MEILI]))->get_data();
+
+    expect($data['error'])->toBe('Enter the instance URL and the admin key.')
+        ->and($meili->requests)->toBe([]);
+});
+
+it('tests another host with the typed keys, even when the saved ones are set by the environment', function () {
+    putenv('MEILI_KEY=env-admin');
+    $meili = (new FakeMeili([
+        'GET /version' => ['pkgVersion' => '1.15.0'],
+        'GET /indexes' => ['results' => [], 'offset' => 0, 'limit' => 1, 'total' => 0],
+    ]))->install();
+
+    (new SettingsController)->test(new \WP_REST_Request(['host' => MEILI, 'admin_key' => 'typed']));
+
+    expect($meili->sent('GET', '/version')[0]['key'])->toBe('typed');
+});
+
+it('moves to another host only with every saved key typed again', function (array $typed, ?string $code) {
+    $GLOBALS['wp_options']['meiliscout/meili_host'] = 'http://saved.example.test';
+    $GLOBALS['wp_options']['meiliscout/meili_key'] = 'saved-admin';
+    $GLOBALS['wp_options']['meiliscout/meili_search_key'] = 'saved-search';
+    $meili = (new FakeMeili)->install();
+    $response = null;
+
+    if ($code !== null) {
+        $response = saveSettings(['host' => MEILI, 'max_total_hits' => 50] + $typed);
+
+        expect($response->get_error_code())->toBe($code)
+            ->and($GLOBALS['wp_options']['meiliscout/meili_host'])->toBe('http://saved.example.test')
+            ->and($meili->requests)->toBe([]);
+    } else {
+        saveSettings(['host' => MEILI] + $typed);
+
+        expect($GLOBALS['wp_options']['meiliscout/meili_host'])->toBe(MEILI);
+    }
+})->with([
+    'no key typed' => [[], 'meiliscout_host_needs_keys'],
+    'the admin key only' => [['admin_key' => 'typed'], 'meiliscout_host_needs_keys'],
+    'both keys' => [['admin_key' => 'typed', 'search_key' => 'typed'], null],
+    'the search key cleared' => [['admin_key' => 'typed', 'clear_search_key' => true], null],
+]);
+
+it('keeps the host where it is while a key is set by the environment', function () {
+    $GLOBALS['wp_options']['meiliscout/meili_host'] = 'http://saved.example.test';
+    putenv('MEILI_KEY=env-admin');
+
+    $response = saveSettings(['host' => MEILI, 'admin_key' => 'typed']);
+
+    expect($response->get_error_code())->toBe('meiliscout_host_pinned')
+        ->and($GLOBALS['wp_options']['meiliscout/meili_host'])->toBe('http://saved.example.test');
+});
