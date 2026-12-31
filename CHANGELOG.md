@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [3.4.0](https://github.com/Pollora/MeiliScout/releases/tag/3.4.0) - 2026-12-31
+
 ### Listings
 
 - New facet: a **map** (`'zone' => ['source' => 'geo']`, *Place, on a map* in the editor's Facet block) for post types whose places are declared `public` with `meiliscout_register_geo()`. Moving it filters the results and the other facets' counts on the area it shows (`filter_on_move => false`: it only shows them), and the area is in the URL (`?zone=north,east,south,west`, `noindex`). Leaflet and its groups of markers load only once a map comes near the screen; the tiles are OpenStreetMap's, or the ones of the `meiliscout/listings/map_tiles` filter. The editor previews it with its markers. New DOM events: `meiliscout:map`, `meiliscout:popup`. Places need a full indexation. See [docs/LISTINGS.md](docs/LISTINGS.md#map).
@@ -14,6 +16,7 @@
 ### Development
 
 - The API comparison of the harness (QA-05) ignores the value of `PlanTemplate::VERSION`: it numbers the format of the client's template, and every change of that format raises it.
+- The relative mutation gate of the harness may measure up to 25 changed files in at most 160 minutes (it was 20 files, 110 minutes), and its job may run for 180 minutes instead of 60.
 
 ## [3.3.1](https://github.com/Pollora/MeiliScout/releases/tag/3.3.1) - 2026-12-29
 
@@ -58,13 +61,12 @@
 
 ### Development
 
-- The Quality gates job of the harness may run for 180 minutes instead of 30: the relative mutation gate of a pull request that adds a feature takes 30 minutes or more, and the job was cancelled before it finished.
-- The relative mutation gate may measure up to 25 changed files in at most 160 minutes (it was 3 files, 80 minutes for 30 Pest passes kept as the pace), so a pull request that adds a feature is measured instead of stopped at the cap.
+- The Quality gates job of the harness may run for 60 minutes instead of 30: the relative mutation gate of a pull request that adds a feature takes about 30 minutes, and the job was cancelled before it finished.
+- The relative mutation gate may measure up to 15 changed files in at most 80 minutes (it was 3 files), so a pull request that adds a feature is measured instead of stopped at the cap.
 - The build tools pull patched versions of css-what, KaTeX, js-yaml, minimatch and smol-toml (npm advisories in the development dependencies; the plugin does not ship them).
 - `ListingBenchTest` starts its test server with `['null']` descriptors instead of `['file', '/dev/null', 'w']`. With the file descriptors, `proc_open()` failed with "posix_spawn() failed: Bad file descriptor" when Pest mutated the code (the mutation gate), so five tests of this file failed on every mutant. The assertions are unchanged.
 - The JavaScript unit tests run again: `npm run test:js` uses Vitest 5, as `@wordpress/scripts` 37 expects, in jsdom like before.
 
-||||||| parent of 4170880 (docs: changelog of 3.2.4)
 ## [3.2.3](https://github.com/Pollora/MeiliScout/releases/tag/3.2.3) - 2026-12-10
 
 ### Fixes
